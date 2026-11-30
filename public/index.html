@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SmartHome OS — Gateway Control</title>
+  <title>SmartHome OS — Multi-Gateway Control</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -177,7 +177,6 @@
       white-space: nowrap;
     }
 
-    /* Căn đều lề trái tuyệt đối cho toàn bộ tab menu */
     .nav-item {
       width: 100%;
       display: flex;
@@ -233,36 +232,16 @@
     .footer-actions { display: flex; gap: 6px; }
     .footer-actions button { flex: 1; padding: 8px; font-size: 12.5px; }
 
-    /* Trạng thái thu gọn Sidebar trên Desktop */
-    body.sidebar-collapsed .sidebar {
-      width: 74px;
-      padding: 18px 10px;
-    }
+    body.sidebar-collapsed .sidebar { width: 74px; padding: 18px 10px; }
     body.sidebar-collapsed .brand-text,
     body.sidebar-collapsed .nav-section-label,
     body.sidebar-collapsed .nav-label,
-    body.sidebar-collapsed .user-meta {
-      display: none;
-    }
-    body.sidebar-collapsed .sidebar-brand {
-      flex-direction: column;
-      gap: 10px;
-      padding-bottom: 14px;
-    }
-    body.sidebar-collapsed .nav-item {
-      justify-content: center;
-      padding: 11px 0;
-    }
-    body.sidebar-collapsed .user-profile {
-      justify-content: center;
-      padding: 8px 0;
-    }
-    body.sidebar-collapsed .footer-actions {
-      flex-direction: column;
-    }
-    body.sidebar-collapsed .main-content {
-      margin-left: 74px;
-    }
+    body.sidebar-collapsed .user-meta { display: none; }
+    body.sidebar-collapsed .sidebar-brand { flex-direction: column; gap: 10px; padding-bottom: 14px; }
+    body.sidebar-collapsed .nav-item { justify-content: center; padding: 11px 0; }
+    body.sidebar-collapsed .user-profile { justify-content: center; padding: 8px 0; }
+    body.sidebar-collapsed .footer-actions { flex-direction: column; }
+    body.sidebar-collapsed .main-content { margin-left: 74px; }
 
     /* ================= MAIN CONTENT ================= */
     .main-content {
@@ -291,6 +270,25 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+    }
+    .gateway-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+    .gateway-switcher select {
+      margin: 0;
+      padding: 4px 8px;
+      border: none;
+      background: transparent;
+      font-weight: 600;
+      font-size: 13px;
+      width: auto;
+      cursor: pointer;
     }
     .status-pill {
       display: inline-flex;
@@ -330,7 +328,7 @@
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; }
 
-    /* Thẻ hướng dẫn Cài Wi-Fi cho mạch (3 bước ngang giống mẫu) */
+    /* Thẻ hướng dẫn Cài Wi-Fi cho mạch */
     .wifi-steps-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -484,17 +482,26 @@
     .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 13.5px; cursor: pointer; }
     .checkbox-row input { width: auto; margin: 0; }
 
-    /* Modal thêm thiết bị */
+    /* Modal */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(2, 6, 23, 0.65);
       display: flex; align-items: center; justify-content: center; z-index: 60; padding: 16px;
     }
     .modal-box {
-      width: 100%; max-width: 400px; background: var(--surface);
+      width: 100%; max-width: 420px; background: var(--surface);
       border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: var(--shadow);
     }
 
-    /* Mobile Responsive */
+    .code-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--accent);
+    }
+
     @media (max-width: 860px) {
       .sidebar { transform: translateX(-100%); width: 256px !important; }
       .sidebar.open { transform: translateX(0); box-shadow: 0 0 40px rgba(0,0,0,0.4); }
@@ -513,7 +520,7 @@
         <div class="brand-mark"><i data-lucide="cpu"></i></div>
         <div>
           <h2 style="margin:0; font-size:18px;">SmartHome OS</h2>
-          <span style="font-size:12.5px; color:var(--muted);">Hệ thống điều khiển Gateway ESP32</span>
+          <span style="font-size:12.5px; color:var(--muted);">Nền tảng quản lý đa bộ điều khiển ESP32</span>
         </div>
       </div>
 
@@ -566,7 +573,7 @@
         </button>
       </div>
 
-      <!-- FORM ĐẶT LẠI MẬT KHẨU MỚI (TỪ LINK EMAIL SUPABASE) -->
+      <!-- FORM ĐẶT LẠI MẬT KHẨU MỚI -->
       <div id="form-reset" class="hidden">
         <p style="font-size:13px; color:var(--muted); margin-top:0;">
           Nhập mật khẩu mới cho tài khoản của bạn.
@@ -589,7 +596,7 @@
           <div class="brand-mark"><i data-lucide="cpu"></i></div>
           <div class="brand-text">
             <h2>SmartHome OS</h2>
-            <span>ESP32 IoT Gateway</span>
+            <span>Multi-Gateway Cloud</span>
           </div>
         </div>
         <button type="button" class="collapse-btn" id="sidebar-collapse-btn" onclick="toggleCollapseSidebar()" title="Thu gọn / Mở rộng menu">
@@ -621,7 +628,7 @@
           <div class="avatar" id="user-avatar">U</div>
           <div class="user-meta">
             <strong id="user-display">User</strong>
-            <span id="role-badge">VIEWER</span>
+            <span id="role-badge">KHÁCH</span>
           </div>
         </div>
         <div class="footer-actions">
@@ -649,310 +656,367 @@
           </div>
         </div>
 
-        <!-- THANH TRẠNG THÁI WI-FI NHANH (ĐÃ BỎ SD CARD & LAN) -->
+        <!-- BỘ CHỌN BỘ ĐIỀU KHIỂN (GATEWAY SWITCHER) & TRẠNG THÁI WI-FI -->
         <div class="status-bar">
-          <div class="status-pill" title="Trạng thái kết nối Wi-Fi bo mạch">
-            <span class="status-dot" id="gw-online-dot"></span>
-            <i data-lucide="wifi"></i>
-            <span id="gw-conn-text">Không dây (Wi-Fi)</span>
+          <div class="gateway-switcher" title="Chọn bộ điều khiển ESP32">
+            <i data-lucide="router" style="width:15px; height:15px; color:var(--primary); margin-left:4px;"></i>
+            <select id="gateway-select" onchange="onGatewayChange()"></select>
+            <button type="button" style="padding:5px 10px; border-radius:999px; font-size:12px;" onclick="openAddGatewayModal()">
+              <i data-lucide="plus"></i> Thêm mạch
+            </button>
           </div>
-          <div class="status-pill" title="Tốc độ mạng Wi-Fi hiện tại">
-            <i data-lucide="gauge"></i>
-            <span id="gw-speed-text">-- Mbps</span>
+
+          <div id="active-status-pills" class="status-bar">
+            <div class="status-pill" title="Trạng thái kết nối Wi-Fi bo mạch">
+              <span class="status-dot" id="gw-online-dot"></span>
+              <i data-lucide="wifi"></i>
+              <span id="gw-conn-text">Không dây (Wi-Fi)</span>
+            </div>
+            <div class="status-pill" title="Tốc độ mạng Wi-Fi hiện tại">
+              <i data-lucide="gauge"></i>
+              <span id="gw-speed-text">-- Mbps</span>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- BANNER CẢNH BÁO -->
-      <div id="global-alert" class="alert-banner hidden">
-        <i data-lucide="alert-triangle"></i>
-        <span id="global-alert-text">Cảnh báo vượt ngưỡng an toàn!</span>
+      <!-- MÀN HÌNH CHÀO KHI TÀI KHOẢN CHƯA CÓ BỘ MẠCH NÀO -->
+      <div id="empty-gateway-view" class="card hidden" style="text-align:center; padding:42px 20px;">
+        <div class="brand-mark" style="margin:0 auto 14px; width:48px; height:48px;"><i data-lucide="router"></i></div>
+        <h3 style="margin:0 0 6px;">Bạn chưa liên kết bộ điều khiển IoT nào</h3>
+        <p style="color:var(--muted); font-size:13.5px; max-width:460px; margin:0 auto 18px;">
+          Nhập <strong>Mã mạch (Device ID)</strong> in trên hộp thiết bị để kích hoạt và quản lý, hoặc nhờ chủ mạch chia sẻ quyền cho email của bạn.
+        </p>
+        <button onclick="openAddGatewayModal()"><i data-lucide="plus"></i> Thêm bộ điều khiển đầu tiên</button>
       </div>
 
-      <!-- TAB 1: TỔNG QUAN & ĐIỀU KHIỂN 4 KÊNH RELAY -->
-      <div id="tab-monitor">
-        <div class="grid-3">
-          <div class="card metric-card" id="card-temp">
-            <div class="metric-head">
-              <span class="metric-label"><i data-lucide="thermometer"></i> Nhiệt độ</span>
-              <span class="tag ok" id="tag-temp">Bình thường</span>
-            </div>
-            <div class="metric-value" id="val-temp">-- °C</div>
-            <div class="metric-foot" id="sub-temp">Ngưỡng báo động: 38.0 °C</div>
-          </div>
-
-          <div class="card metric-card" id="card-hum">
-            <div class="metric-head">
-              <span class="metric-label"><i data-lucide="droplets"></i> Độ ẩm</span>
-              <span class="tag ok" id="tag-hum">Bình thường</span>
-            </div>
-            <div class="metric-value" id="val-hum">-- %</div>
-            <div class="metric-foot" id="sub-hum">Ngưỡng báo động: 85 %</div>
-          </div>
-
-          <div class="card metric-card" id="card-gas">
-            <div class="metric-head">
-              <span class="metric-label"><i data-lucide="flame"></i> Khí Gas</span>
-              <span class="tag ok" id="tag-gas">An toàn</span>
-            </div>
-            <div class="metric-value" id="val-gas">-- ppm</div>
-            <div class="metric-foot" id="sub-gas">Ngưỡng báo động: 600 ppm</div>
-          </div>
+      <!-- KHU VỰC LÀM VIỆC CỦA GATEWAY ĐANG CHỌN -->
+      <div id="gateway-workspace">
+        <div id="global-alert" class="alert-banner hidden">
+          <i data-lucide="alert-triangle"></i>
+          <span id="global-alert-text">Cảnh báo vượt ngưỡng an toàn!</span>
         </div>
 
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h3 class="card-title">Thiết bị của bạn (<span id="device-count">0</span>/4)</h3>
-                <div class="card-sub">Thêm kênh Relay để đặt tên, điều khiển và hẹn giờ</div>
+        <!-- TAB 1: TỔNG QUAN & ĐIỀU KHIỂN 4 KÊNH RELAY -->
+        <div id="tab-monitor">
+          <div class="grid-3">
+            <div class="card metric-card" id="card-temp">
+              <div class="metric-head">
+                <span class="metric-label"><i data-lucide="thermometer"></i> Nhiệt độ</span>
+                <span class="tag ok" id="tag-temp">Bình thường</span>
               </div>
-              <button id="btn-add-device" onclick="openAddDeviceModal()">
-                <i data-lucide="plus"></i> Thêm thiết bị
+              <div class="metric-value" id="val-temp">-- °C</div>
+              <div class="metric-foot" id="sub-temp">Ngưỡng báo động: 38.0 °C</div>
+            </div>
+
+            <div class="card metric-card" id="card-hum">
+              <div class="metric-head">
+                <span class="metric-label"><i data-lucide="droplets"></i> Độ ẩm</span>
+                <span class="tag ok" id="tag-hum">Bình thường</span>
+              </div>
+              <div class="metric-value" id="val-hum">-- %</div>
+              <div class="metric-foot" id="sub-hum">Ngưỡng báo động: 85 %</div>
+            </div>
+
+            <div class="card metric-card" id="card-gas">
+              <div class="metric-head">
+                <span class="metric-label"><i data-lucide="flame"></i> Khí Gas</span>
+                <span class="tag ok" id="tag-gas">An toàn</span>
+              </div>
+              <div class="metric-value" id="val-gas">-- ppm</div>
+              <div class="metric-foot" id="sub-gas">Ngưỡng báo động: 600 ppm</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Thiết bị của bạn (<span id="device-count">0</span>/4)</h3>
+                  <div class="card-sub">Thêm kênh Relay để đặt tên, điều khiển và hẹn giờ</div>
+                </div>
+                <button id="btn-add-device" onclick="openAddDeviceModal()">
+                  <i data-lucide="plus"></i> Thêm thiết bị
+                </button>
+              </div>
+              <div id="relay-container" class="relay-grid">Đang tải...</div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Biểu đồ nhiệt độ và độ ẩm</h3>
+                  <div class="card-sub"></div>
+                </div>
+              </div>
+              <canvas id="mainChart" height="175"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: HẸN GIỜ BẬT TẮT THỜI GIAN THỰC -->
+        <div id="tab-schedule" class="hidden">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Tạo lịch hẹn giờ mới</h3>
+                  <div class="card-sub">Hoạt động theo giờ Việt Nam (UTC +7) cho các kênh đã thêm</div>
+                </div>
+              </div>
+              <label>Chọn thiết bị (Relay)</label>
+              <select id="sch-relay"></select>
+
+              <label>Hành động thực thi</label>
+              <select id="sch-action">
+                <option value="true">BẬT thiết bị</option>
+                <option value="false">TẮT thiết bị</option>
+              </select>
+
+              <label>Thời gian (Giờ : Phút)</label>
+              <input type="time" id="sch-time" value="18:00">
+
+              <button id="btn-create-sch" onclick="createSchedule()"><i data-lucide="calendar-plus"></i> Lưu lịch hẹn giờ</button>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Danh sách lịch đang chạy</h3>
+                  <div class="card-sub"></div>
+                </div>
+              </div>
+              <div style="overflow-x:auto;">
+                <table>
+                  <thead><tr><th>Giờ</th><th>Thiết bị</th><th>Lệnh</th><th>Trạng thái</th><th></th></tr></thead>
+                  <tbody id="schedules-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: NGƯỠNG BÁO ĐỘNG & NHẬT KÝ -->
+        <div id="tab-auto" class="hidden">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Cài đặt ngưỡng báo động</h3>
+                  <div class="card-sub">Tự động cảnh báo và kích hoạt kênh Relay được chọn khi vượt mức</div>
+                </div>
+              </div>
+              <label>Ngưỡng khí Gas (ppm)</label>
+              <input type="number" id="cfg-gas" value="600">
+              <label>Ngưỡng Nhiệt độ (°C)</label>
+              <input type="number" id="cfg-temp" step="0.5" value="38.0">
+              <label>Ngưỡng Độ ẩm (%)</label>
+              <input type="number" id="cfg-hum" step="1" value="85">
+
+              <label class="checkbox-row">
+                <input type="checkbox" id="cfg-auto-fan" checked>
+                <span>Tự động BẬT thiết bị bên dưới khi khí Gas vượt ngưỡng</span>
+              </label>
+
+              <label>Chọn kênh Relay tự động bật khi vượt ngưỡng Gas</label>
+              <select id="cfg-gas-relay">
+                <option value="1">Kênh 1</option>
+                <option value="2">Kênh 2</option>
+                <option value="3">Kênh 3</option>
+                <option value="4">Kênh 4</option>
+              </select>
+
+              <button id="btn-save-cfg" onclick="saveSettings()"><i data-lucide="save"></i> Lưu cấu hình</button>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Nhật ký hệ thống</h3>
+                  <div class="card-sub"></div>
+                </div>
+              </div>
+              <div style="max-height:360px; overflow-y:auto;">
+                <table>
+                  <thead><tr><th>Thời gian</th><th>Nguồn</th><th>Nội dung</th></tr></thead>
+                  <tbody id="logs-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: HỆ THỐNG WI-FI & HƯỚNG DẪN CÀI WI-FI CHO MẠCH -->
+        <div id="tab-system" class="hidden">
+          <!-- KHUNG HƯỚNG DẪN CÀI WI-FI CHO MẠCH -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom:4px;">
+              <h3 class="card-title">Cài WiFi cho mạch</h3>
+              <span class="tag ok">Wi-Fi 2.4GHz</span>
+            </div>
+
+            <div class="wifi-steps-grid">
+              <div class="wifi-step-box">
+                <div class="wifi-step-num">01</div>
+                <div class="wifi-step-text">Cắm điện cho mạch</div>
+              </div>
+              <div class="wifi-step-box">
+                <div class="wifi-step-num">02</div>
+                <div class="wifi-step-text">Dùng điện thoại vào WiFi SmartHome-Gateway</div>
+              </div>
+              <div class="wifi-step-box">
+                <div class="wifi-step-num">03</div>
+                <div class="wifi-step-text">Chọn WiFi nhà bạn rồi bấm Save</div>
+              </div>
+            </div>
+
+            <button type="button" class="wifi-help-toggle" onclick="toggleWifiHelp()">
+              <i data-lucide="wifi"></i> Không thấy trang cài đặt?
+            </button>
+            <div id="wifi-help-box" class="wifi-help-box hidden">
+              1. Tắt tạm <strong>Dữ liệu di động (4G/5G)</strong> trên điện thoại khi kết nối vào WiFi <strong>SmartHome-Gateway</strong>.<br>
+              2. Nếu trang cấu hình không tự bật lên, hãy mở trình duyệt (Safari/Chrome) và truy cập trực tiếp địa chỉ <strong>http://192.168.4.1</strong>.
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <!-- THÔNG TIN ĐỊNH DANH & KẾT NỐI WI-FI -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Thông tin bo mạch & Kết nối không dây</h3>
+                  <div class="card-sub">Dùng Mã mạch bên dưới để cấu hình trên firmware ESP32</div>
+                </div>
+                <span class="tag ok">Wi-Fi</span>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding:10px 12px; background:var(--surface-soft); border:1px solid var(--border); border-radius:10px;">
+                <div>
+                  <span style="font-size:12px; color:var(--muted);">Mã định danh mạch (Device ID):</span><br>
+                  <span class="code-badge" id="sys-device-id">--</span>
+                </div>
+                <button type="button" class="ghost" style="padding:6px 10px; font-size:12px;" onclick="copyDeviceId()">
+                  <i data-lucide="copy"></i> Copy ID
+                </button>
+              </div>
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px; background:var(--surface-soft); padding:14px; border-radius:10px; border:1px solid var(--border);">
+                <div><span style="color:var(--muted);">Chế độ mạng:</span><br><strong>Không dây (Wi-Fi 2.4GHz)</strong></div>
+                <div><span style="color:var(--muted);">Tốc độ mạng:</span><br><strong id="sys-net-speed">-- Mbps</strong></div>
+                <div><span style="color:var(--muted);">Địa chỉ IP:</span><br><strong id="sys-ip">--</strong></div>
+                <div><span style="color:var(--muted);">Tín hiệu Wi-Fi:</span><br><strong id="sys-rssi">-- dBm</strong></div>
+              </div>
+
+              <div style="margin-top:14px; display:flex; gap:8px;">
+                <button type="button" class="ghost" onclick="renameCurrentGateway()"><i data-lucide="pencil"></i> Đổi tên bộ mạch</button>
+                <button type="button" class="danger" onclick="removeCurrentGateway()"><i data-lucide="trash-2"></i> Gỡ bộ mạch</button>
+              </div>
+            </div>
+
+            <!-- CÀI ĐẶT WI-FI ESP32 TỪ XA -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Cài đặt Wi-Fi từ xa cho ESP32</h3>
+                  <div class="card-sub"></div>
+                </div>
+                <span class="tag" id="wifi-sync-tag">Đã đồng bộ</span>
+              </div>
+
+              <label>Tên mạng Wi-Fi</label>
+              <input type="text" id="wifi-ssid" placeholder="VD: Nha_Cua_Hung_2.4G">
+
+              <label>Mật khẩu Wi-Fi</label>
+              <input type="password" id="wifi-pass" placeholder="Nhập mật khẩu Wi-Fi mới">
+
+              <button id="btn-save-wifi" onclick="saveWifiConfig()">
+                <i data-lucide="send"></i> Gửi cấu hình Wi-Fi xuống ESP32
               </button>
+              <p style="font-size:12px; color:var(--muted); margin-top:12px; margin-bottom:0;">
+                Lưu ý: Thiết bị chỉ hỗ trợ băng tần 2.4GHz.
+              </p>
             </div>
-            <div id="relay-container" class="relay-grid">Đang tải...</div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h3 class="card-title">Biểu đồ nhiệt độ và độ ẩm</h3>
-                <div class="card-sub"></div>
-              </div>
-            </div>
-            <canvas id="mainChart" height="175"></canvas>
           </div>
         </div>
-      </div>
 
-      <!-- TAB 2: HẸN GIỜ BẬT TẮT THỜI GIAN THỰC -->
-      <div id="tab-schedule" class="hidden">
-        <div class="grid-2">
+        <!-- TAB 5: CHIA SẺ QUYỀN THÀNH VIÊN TRÊN GATEWAY NÀY -->
+        <div id="tab-users" class="hidden">
           <div class="card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Tạo lịch hẹn giờ mới</h3>
-                <div class="card-sub">Hoạt động theo giờ Việt Nam (UTC +7) cho các kênh đã thêm</div>
+                <h3 class="card-title">Chia sẻ quyền điều khiển bộ mạch này</h3>
+                <div class="card-sub">Nhập Email của thành viên đã đăng ký tài khoản trên ứng dụng để cấp quyền</div>
               </div>
             </div>
-            <label>Chọn thiết bị (Relay)</label>
-            <select id="sch-relay"></select>
+            <div class="grid-2">
+              <div>
+                <label>Email tài khoản được chia sẻ</label>
+                <input type="email" id="share-email" placeholder="VD: banbe@gmail.com">
+              </div>
+              <div>
+                <label>Vai trò trên bộ mạch này</label>
+                <select id="share-role" onchange="onShareRoleChange()">
+                  <option value="operator">Thành viên (Điều khiển theo kênh được chọn)</option>
+                  <option value="viewer">Khách (Chỉ xem trạng thái)</option>
+                  <option value="admin">Admin (Quản trị bộ mạch này)</option>
+                </select>
+              </div>
+            </div>
 
-            <label>Hành động thực thi</label>
-            <select id="sch-action">
-              <option value="true">BẬT thiết bị</option>
-              <option value="false">TẮT thiết bị</option>
-            </select>
+            <label>Chọn kênh Relay được phép điều khiển:</label>
+            <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom:14px;">
+              <label class="checkbox-row"><input type="checkbox" id="perm-r1"> <span id="lbl-perm-r1">Kênh 1</span></label>
+              <label class="checkbox-row"><input type="checkbox" id="perm-r2"> <span id="lbl-perm-r2">Kênh 2</span></label>
+              <label class="checkbox-row"><input type="checkbox" id="perm-r3"> <span id="lbl-perm-r3">Kênh 3</span></label>
+              <label class="checkbox-row"><input type="checkbox" id="perm-r4"> <span id="lbl-perm-r4">Kênh 4</span></label>
+            </div>
 
-            <label>Thời gian (Giờ : Phút)</label>
-            <input type="time" id="sch-time" value="18:00">
-
-            <button id="btn-create-sch" onclick="createSchedule()"><i data-lucide="calendar-plus"></i> Lưu lịch hẹn giờ</button>
+            <button onclick="shareDeviceAccess()"><i data-lucide="share-2"></i> Cấp / Cập nhật quyền</button>
           </div>
 
           <div class="card">
-            <div class="card-header">
-              <div>
-                <h3 class="card-title">Danh sách lịch đang chạy</h3>
-                <div class="card-sub"></div>
-              </div>
-            </div>
+            <div class="card-header"><h3 class="card-title">Danh sách thành viên có quyền trên bộ mạch</h3></div>
             <div style="overflow-x:auto;">
               <table>
-                <thead><tr><th>Giờ</th><th>Thiết bị</th><th>Lệnh</th><th>Trạng thái</th><th></th></tr></thead>
-                <tbody id="schedules-tbody"></tbody>
+                <thead>
+                  <tr>
+                    <th>Email / Tài khoản</th>
+                    <th>Họ tên</th>
+                    <th>Vai trò</th>
+                    <th id="th-r1">Kênh 1</th>
+                    <th id="th-r2">Kênh 2</th>
+                    <th id="th-r3">Kênh 3</th>
+                    <th id="th-r4">Kênh 4</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="users-tbody"></tbody>
               </table>
             </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 3: NGƯỠNG BÁO ĐỘNG & NHẬT KÝ -->
-      <div id="tab-auto" class="hidden">
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h3 class="card-title">Cài đặt ngưỡng báo động</h3>
-                <div class="card-sub">Tự động cảnh báo và kích hoạt kênh Relay được chọn khi vượt mức</div>
-              </div>
-            </div>
-            <label>Ngưỡng khí Gas (ppm)</label>
-            <input type="number" id="cfg-gas" value="600">
-            <label>Ngưỡng Nhiệt độ (°C)</label>
-            <input type="number" id="cfg-temp" step="0.5" value="38.0">
-            <label>Ngưỡng Độ ẩm (%)</label>
-            <input type="number" id="cfg-hum" step="1" value="85">
-
-            <label class="checkbox-row">
-              <input type="checkbox" id="cfg-auto-fan" checked>
-              <span>Tự động BẬT thiết bị bên dưới khi khí Gas vượt ngưỡng</span>
-            </label>
-
-            <label>Chọn kênh Relay tự động bật khi vượt ngưỡng Gas</label>
-            <select id="cfg-gas-relay">
-              <option value="1">Kênh 1</option>
-              <option value="2">Kênh 2</option>
-              <option value="3">Kênh 3</option>
-              <option value="4">Kênh 4</option>
-            </select>
-
-            <button id="btn-save-cfg" onclick="saveSettings()"><i data-lucide="save"></i> Lưu cấu hình</button>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h3 class="card-title">Nhật ký hệ thống</h3>
-                <div class="card-sub"></div>
-              </div>
-            </div>
-            <div style="max-height:360px; overflow-y:auto;">
-              <table>
-                <thead><tr><th>Thời gian</th><th>Nguồn</th><th>Nội dung</th></tr></thead>
-                <tbody id="logs-tbody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 4: HỆ THỐNG WI-FI & HƯỚNG DẪN CÀI WI-FI CHO MẠCH -->
-      <div id="tab-system" class="hidden">
-        <!-- KHUNG HƯỚNG DẪN CÀI WI-FI CHO MẠCH (THEO MẪU) -->
-        <div class="card">
-          <div class="card-header" style="margin-bottom:4px;">
-            <h3 class="card-title">Cài WiFi cho mạch</h3>
-            <span class="tag ok">Wi-Fi 2.4GHz</span>
-          </div>
-
-          <div class="wifi-steps-grid">
-            <div class="wifi-step-box">
-              <div class="wifi-step-num">01</div>
-              <div class="wifi-step-text">Cắm điện cho mạch</div>
-            </div>
-            <div class="wifi-step-box">
-              <div class="wifi-step-num">02</div>
-              <div class="wifi-step-text">Dùng điện thoại vào WiFi SmartHome-Gateway</div>
-            </div>
-            <div class="wifi-step-box">
-              <div class="wifi-step-num">03</div>
-              <div class="wifi-step-text">Chọn WiFi nhà bạn rồi bấm Save</div>
-            </div>
-          </div>
-
-          <button type="button" class="wifi-help-toggle" onclick="toggleWifiHelp()">
-            <i data-lucide="wifi"></i> Không thấy trang cài đặt?
-          </button>
-          <div id="wifi-help-box" class="wifi-help-box hidden">
-            1. Tắt tạm <strong>Dữ liệu di động (4G/5G)</strong> trên điện thoại khi kết nối vào WiFi <strong>SmartHome-Gateway</strong>.<br>
-            2. Nếu trang cấu hình không tự bật lên, hãy mở trình duyệt (Safari/Chrome) và truy cập trực tiếp địa chỉ <strong>http://192.168.4.1</strong>.
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <!-- TRẠNG THÁI KẾT NỐI KHÔNG DÂY WI-FI -->
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h3 class="card-title">Trạng thái kết nối mạng không dây</h3>
-                <div class="card-sub">Thông số thời gian thực từ ESP32 Gateway</div>
-              </div>
-              <span class="tag ok" id="sys-conn-badge">Wi-Fi</span>
-            </div>
-
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px; background:var(--surface-soft); padding:14px; border-radius:10px; border:1px solid var(--border);">
-              <div><span style="color:var(--muted);">Chế độ mạng:</span><br><strong id="sys-active-conn">Không dây (Wi-Fi 2.4GHz)</strong></div>
-              <div><span style="color:var(--muted);">Tốc độ mạng:</span><br><strong id="sys-net-speed">-- Mbps</strong></div>
-              <div><span style="color:var(--muted);">Địa chỉ IP:</span><br><strong id="sys-ip">--</strong></div>
-              <div><span style="color:var(--muted);">Tín hiệu Wi-Fi:</span><br><strong id="sys-rssi">-- dBm</strong></div>
-            </div>
-          </div>
-
-          <!-- CÀI ĐẶT WI-FI ESP32 TỪ XA -->
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h3 class="card-title">Cài đặt Wi-Fi từ xa cho ESP32</h3>
-                <div class="card-sub"></div>
-              </div>
-              <span class="tag" id="wifi-sync-tag">Đã đồng bộ</span>
-            </div>
-
-            <label>Tên mạng Wi-Fi</label>
-            <input type="text" id="wifi-ssid" placeholder="VD: Nha_Cua_Hung_2.4G">
-
-            <label>Mật khẩu Wi-Fi</label>
-            <input type="password" id="wifi-pass" placeholder="Nhập mật khẩu Wi-Fi mới">
-
-            <button id="btn-save-wifi" onclick="saveWifiConfig()">
-              <i data-lucide="send"></i> Gửi cấu hình Wi-Fi xuống ESP32
-            </button>
-            <p style="font-size:12px; color:var(--muted); margin-top:12px; margin-bottom:0;">
-              Lưu ý: Thiết bị chỉ hỗ trợ băng tần 2.4GHz.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 5: CHIA SẺ QUYỀN THÀNH VIÊN (4 KÊNH RELAY) -->
-      <div id="tab-users" class="hidden">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">Chia sẻ quyền điều khiển thiết bị</h3>
-              <div class="card-sub">Nhập Email của thành viên đã đăng ký tài khoản trên ứng dụng để cấp quyền</div>
-            </div>
-          </div>
-          <div class="grid-2">
-            <div>
-              <label>Email tài khoản được chia sẻ</label>
-              <input type="email" id="share-email" placeholder="VD: banbe@gmail.com">
-            </div>
-            <div>
-              <label>Vai trò</label>
-              <select id="share-role" onchange="onShareRoleChange()">
-                <option value="operator">Thành viên (Điều khiển theo kênh được chọn)</option>
-                <option value="viewer">Khách (Chỉ xem trạng thái)</option>
-                <option value="admin">Admin (Toàn quyền quản trị)</option>
-              </select>
-            </div>
-          </div>
-
-          <label>Chọn kênh Relay được phép điều khiển:</label>
-          <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom:14px;">
-            <label class="checkbox-row"><input type="checkbox" id="perm-r1"> <span id="lbl-perm-r1">Kênh 1</span></label>
-            <label class="checkbox-row"><input type="checkbox" id="perm-r2"> <span id="lbl-perm-r2">Kênh 2</span></label>
-            <label class="checkbox-row"><input type="checkbox" id="perm-r3"> <span id="lbl-perm-r3">Kênh 3</span></label>
-            <label class="checkbox-row"><input type="checkbox" id="perm-r4"> <span id="lbl-perm-r4">Kênh 4</span></label>
-          </div>
-
-          <button onclick="shareDeviceAccess()"><i data-lucide="share-2"></i> Cấp / Cập nhật quyền</button>
-        </div>
-
-        <div class="card">
-          <div class="card-header"><h3 class="card-title">Danh sách thành viên & Phân quyền</h3></div>
-          <div style="overflow-x:auto;">
-            <table>
-              <thead>
-                <tr>
-                  <th>Email / Tài khoản</th>
-                  <th>Họ tên</th>
-                  <th>Vai trò</th>
-                  <th id="th-r1">Kênh 1</th>
-                  <th id="th-r2">Kênh 2</th>
-                  <th id="th-r3">Kênh 3</th>
-                  <th id="th-r4">Kênh 4</th>
-                  <th>Thao tác</th>
-                </tr>
-              </thead>
-              <tbody id="users-tbody"></tbody>
-            </table>
           </div>
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- MODAL THÊM BỘ ĐIỀU KHIỂN (GATEWAY MỚI) -->
+  <div id="add-gateway-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 class="card-title">Thêm bộ điều khiển ESP32</h3>
+        <button type="button" class="icon-btn" onclick="closeAddGatewayModal()"><i data-lucide="x"></i></button>
+      </div>
+      <label>Mã định danh mạch (Device ID in trên hộp)</label>
+      <input type="text" id="modal-gw-id" placeholder="VD: SH-GW-0001">
+
+      <label>Tên gợi nhớ (Khu vực / Ngôi nhà)</label>
+      <input type="text" id="modal-gw-name" placeholder="VD: Nhà Bình Dương">
+
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="ghost" onclick="closeAddGatewayModal()">Hủy</button>
+        <button type="button" onclick="submitAddGateway()"><i data-lucide="plus"></i> Kích hoạt mạch</button>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL THÊM THIẾT BỊ (CHỌN 1 TRONG 4 KÊNH RELAY) -->
@@ -979,6 +1043,9 @@
     let token = localStorage.getItem('iot_token');
     let currentUser = null;
     let recoveryAccessToken = null;
+    let gatewayList = [];
+    let currentDeviceId = localStorage.getItem('smarthome_active_device_id') || '';
+    let currentGatewayPerm = { role: 'viewer', can_relay_1: false, can_relay_2: false, can_relay_3: false, can_relay_4: false };
     let sysSettings = {
       gas_threshold: 600,
       temp_threshold: 38.0,
@@ -993,7 +1060,6 @@
 
     lucide.createIcons();
 
-    // Kiểm tra nếu người dùng mở trang từ link Quên mật khẩu của Supabase (#access_token=...&type=recovery)
     (function checkRecoveryHash() {
       const hash = window.location.hash.substring(1);
       if (!hash) return;
@@ -1007,7 +1073,6 @@
       }
     })();
 
-    // Đồng hồ thời gian thực
     setInterval(() => {
       const el = document.getElementById('live-clock');
       if (el) {
@@ -1016,15 +1081,12 @@
       }
     }, 1000);
 
-    // Đóng / mở rộng Sidebar Desktop & Mobile
     function toggleCollapseSidebar() {
       const collapsed = document.body.classList.toggle('sidebar-collapsed');
       localStorage.setItem('smarthome_sidebar_collapsed', collapsed ? '1' : '0');
       const btn = document.getElementById('sidebar-collapse-btn');
       if (btn) {
-        btn.innerHTML = collapsed
-          ? '<i data-lucide="panel-left-open"></i>'
-          : '<i data-lucide="panel-left-close"></i>';
+        btn.innerHTML = collapsed ? '<i data-lucide="panel-left-open"></i>' : '<i data-lucide="panel-left-close"></i>';
         lucide.createIcons();
       }
     }
@@ -1034,17 +1096,9 @@
       if (btn) btn.innerHTML = '<i data-lucide="panel-left-open"></i>';
     }
 
-    function toggleSidebar(e) {
-      e.stopPropagation();
-      document.getElementById('sidebar').classList.toggle('open');
-    }
-    function closeSidebarOnMobile() {
-      document.getElementById('sidebar').classList.remove('open');
-    }
-
-    function toggleWifiHelp() {
-      document.getElementById('wifi-help-box').classList.toggle('hidden');
-    }
+    function toggleSidebar(e) { e.stopPropagation(); document.getElementById('sidebar').classList.toggle('open'); }
+    function closeSidebarOnMobile() { document.getElementById('sidebar').classList.remove('open'); }
+    function toggleWifiHelp() { document.getElementById('wifi-help-box').classList.toggle('hidden'); }
 
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
@@ -1061,10 +1115,9 @@
     }
     applyTheme(localStorage.getItem('smarthome_theme') || 'dark');
 
-    // ================= AUTH UI & API =================
+    // ================= AUTH =================
     function setAuthMode(mode) {
-      const msgEl = document.getElementById('auth-message');
-      msgEl.innerText = '';
+      document.getElementById('auth-message').innerText = '';
       ['form-login', 'form-register', 'form-forgot', 'form-reset'].forEach(id =>
         document.getElementById(id).classList.add('hidden')
       );
@@ -1152,6 +1205,7 @@
       document.getElementById('login-view').classList.remove('hidden');
     }
 
+    // ================= KHỞI TẠO ỨNG DỤNG & QUẢN LÝ NHIỀU GATEWAY =================
     async function initApp() {
       if (!token) return;
       try {
@@ -1162,22 +1216,111 @@
 
         document.getElementById('user-display').innerText = currentUser.full_name;
         document.getElementById('user-avatar').innerText = (currentUser.full_name || 'U')[0].toUpperCase();
-        document.getElementById('role-badge').innerText = currentUser.role;
 
-        const isAdmin = currentUser.role === 'admin';
-        document.getElementById('nav-users').classList.toggle('hidden', !isAdmin);
-        document.getElementById('btn-save-cfg').disabled = !isAdmin;
-        document.getElementById('btn-save-wifi').disabled = !isAdmin;
-        if (isAdmin) loadUsers();
-
-        await loadSettings();
-        await loadWifiConfig();
-        await refreshData();
-        pollTimer = setInterval(refreshData, 4000);
+        await loadUserGateways();
+        clearInterval(pollTimer);
+        pollTimer = setInterval(() => {
+          if (currentDeviceId) refreshData();
+        }, 4000);
         lucide.createIcons();
       } catch {
         logout();
       }
+    }
+
+    async function loadUserGateways() {
+      const res = await apiFetch('/api/gateways');
+      gatewayList = await res.json();
+
+      const sel = document.getElementById('gateway-select');
+      if (gatewayList.length === 0) {
+        currentDeviceId = '';
+        sel.innerHTML = `<option value="">Chưa có mạch</option>`;
+        document.getElementById('empty-gateway-view').classList.remove('hidden');
+        document.getElementById('gateway-workspace').classList.add('hidden');
+        document.getElementById('active-status-pills').classList.add('hidden');
+        document.getElementById('nav-users').classList.add('hidden');
+        document.getElementById('role-badge').innerText = 'CHƯA CÓ MẠCH';
+        return;
+      }
+
+      document.getElementById('empty-gateway-view').classList.add('hidden');
+      document.getElementById('gateway-workspace').classList.remove('hidden');
+      document.getElementById('active-status-pills').classList.remove('hidden');
+
+      sel.innerHTML = gatewayList
+        .map(g => `<option value="${g.device_id}">${g.device_name} (${g.device_id})</option>`)
+        .join('');
+
+      if (!gatewayList.some(g => g.device_id === currentDeviceId)) {
+        currentDeviceId = gatewayList[0].device_id;
+      }
+      sel.value = currentDeviceId;
+      localStorage.setItem('smarthome_active_device_id', currentDeviceId);
+
+      await refreshData(true);
+    }
+
+    function onGatewayChange() {
+      currentDeviceId = document.getElementById('gateway-select').value;
+      localStorage.setItem('smarthome_active_device_id', currentDeviceId);
+      lastSensorList = [];
+      refreshData(true);
+    }
+
+    function openAddGatewayModal() {
+      document.getElementById('modal-gw-id').value = '';
+      document.getElementById('modal-gw-name').value = '';
+      document.getElementById('add-gateway-modal').classList.remove('hidden');
+    }
+    function closeAddGatewayModal() {
+      document.getElementById('add-gateway-modal').classList.add('hidden');
+    }
+
+    async function submitAddGateway() {
+      const device_id = document.getElementById('modal-gw-id').value.trim();
+      const device_name = document.getElementById('modal-gw-name').value.trim();
+      if (!device_id || !device_name) {
+        alert('Vui lòng nhập đầy đủ Mã mạch và Tên gợi nhớ.');
+        return;
+      }
+      const res = await apiFetch('/api/gateways', {
+        method: 'POST',
+        body: JSON.stringify({ device_id, device_name })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        closeAddGatewayModal();
+        currentDeviceId = data.device_id;
+        localStorage.setItem('smarthome_active_device_id', currentDeviceId);
+        await loadUserGateways();
+      } else {
+        alert(data.error || 'Không thể kích hoạt bộ mạch');
+      }
+    }
+
+    async function renameCurrentGateway() {
+      const gwObj = gatewayList.find(g => g.device_id === currentDeviceId);
+      const newName = prompt('Nhập tên mới cho bộ điều khiển này:', gwObj?.device_name || '');
+      if (!newName || !newName.trim()) return;
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ device_name: newName.trim() })
+      });
+      if (res.ok) loadUserGateways();
+      else alert((await res.json()).error);
+    }
+
+    async function removeCurrentGateway() {
+      if (!confirm(`Gỡ bộ điều khiển ${currentDeviceId} khỏi tài khoản của bạn?`)) return;
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}`, { method: 'DELETE' });
+      if (res.ok) loadUserGateways();
+      else alert((await res.json()).error);
+    }
+
+    function copyDeviceId() {
+      navigator.clipboard?.writeText(currentDeviceId);
+      alert(`Đã sao chép mã mạch: ${currentDeviceId}`);
     }
 
     function switchTab(tabId, title, btnEl) {
@@ -1191,29 +1334,7 @@
       closeSidebarOnMobile();
     }
 
-    // ================= CÀI ĐẶT NGƯỠNG & CHỌN RELAY VƯỢT GAS =================
-    async function loadSettings() {
-      const res = await apiFetch('/api/settings');
-      const cfg = await res.json();
-      sysSettings.gas_threshold = cfg.gas_threshold ?? 600;
-      sysSettings.temp_threshold = cfg.temp_threshold ?? 38.0;
-      sysSettings.auto_ventilation = cfg.auto_ventilation ?? true;
-      sysSettings.auto_gas_relay_id = cfg.auto_gas_relay_id ?? 1;
-
-      document.getElementById('cfg-gas').value = sysSettings.gas_threshold;
-      document.getElementById('cfg-temp').value = sysSettings.temp_threshold;
-      document.getElementById('cfg-hum').value = sysSettings.hum_threshold;
-      document.getElementById('cfg-auto-fan').checked = sysSettings.auto_ventilation;
-      document.getElementById('cfg-gas-relay').value = String(sysSettings.auto_gas_relay_id);
-      updateThresholdLabels();
-    }
-
-    function updateThresholdLabels() {
-      document.getElementById('sub-temp').innerText = `Ngưỡng báo động: ${sysSettings.temp_threshold} °C`;
-      document.getElementById('sub-hum').innerText = `Ngưỡng báo động: ${sysSettings.hum_threshold} %`;
-      document.getElementById('sub-gas').innerText = `Ngưỡng báo động: ${sysSettings.gas_threshold} ppm`;
-    }
-
+    // ================= NGƯỠNG BÁO ĐỘNG & WI-FI =================
     async function saveSettings() {
       const humVal = parseFloat(document.getElementById('cfg-hum').value) || 85;
       localStorage.setItem('smarthome_hum_threshold', humVal);
@@ -1225,60 +1346,38 @@
         auto_ventilation: document.getElementById('cfg-auto-fan').checked,
         auto_gas_relay_id: parseInt(document.getElementById('cfg-gas-relay').value, 10)
       };
-      const res = await apiFetch('/api/settings', { method: 'POST', body: JSON.stringify(payload) });
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/settings`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
       if (res.ok) {
-        const updated = await res.json();
-        sysSettings.gas_threshold = updated.gas_threshold;
-        sysSettings.temp_threshold = updated.temp_threshold;
-        sysSettings.auto_gas_relay_id = updated.auto_gas_relay_id;
-        updateThresholdLabels();
         alert('Đã lưu cấu hình ngưỡng báo động.');
-        refreshData();
+        refreshData(true);
+      } else {
+        alert((await res.json()).error);
       }
-    }
-
-    // ================= TRẠNG THÁI WI-FI & CÀI ĐẶT WI-FI TỪ XA =================
-    async function loadGatewayStatus() {
-      const res = await apiFetch('/api/device/status');
-      const st = await res.json();
-      if (!st) return;
-
-      const isOnline = (Date.now() - new Date(st.last_seen).getTime()) < 60000;
-      document.getElementById('gw-online-dot').className = 'status-dot' + (isOnline ? '' : ' offline');
-      document.getElementById('gw-conn-text').innerText = 'Không dây (Wi-Fi)';
-
-      const speedVal = (st.net_speed_mbps || 0).toFixed(1);
-      document.getElementById('gw-speed-text').innerText = `${speedVal} Mbps`;
-      document.getElementById('sys-net-speed').innerText = `${speedVal} Mbps`;
-      document.getElementById('sys-ip').innerText = st.ip_address || 'Chưa kết nối';
-      document.getElementById('sys-rssi').innerText = `${st.rssi || 0} dBm`;
-    }
-
-    async function loadWifiConfig() {
-      const res = await apiFetch('/api/device/wifi');
-      const cfg = await res.json();
-      if (!cfg) return;
-      document.getElementById('wifi-ssid').value = cfg.ssid || '';
-      const tag = document.getElementById('wifi-sync-tag');
-      tag.innerText = cfg.pending_update ? 'Đang chờ ESP32 đồng bộ' : 'Đã đồng bộ';
-      tag.className = cfg.pending_update ? 'tag' : 'tag ok';
     }
 
     async function saveWifiConfig() {
       const ssid = document.getElementById('wifi-ssid').value.trim();
       const password = document.getElementById('wifi-pass').value;
       if (!ssid) { alert('Vui lòng nhập tên Wi-Fi (SSID).'); return; }
-      const res = await apiFetch('/api/device/wifi', { method: 'POST', body: JSON.stringify({ ssid, password }) });
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/wifi`, {
+        method: 'POST',
+        body: JSON.stringify({ ssid, password })
+      });
       if (res.ok) {
         document.getElementById('wifi-pass').value = '';
         alert('Đã lưu cấu hình Wi-Fi mới. ESP32 sẽ tự động cập nhật khi kết nối.');
-        loadWifiConfig();
+        refreshData(true);
+      } else {
+        alert((await res.json()).error);
       }
     }
 
     // ================= HẸN GIỜ (SCHEDULES) =================
     async function loadSchedules() {
-      const res = await apiFetch('/api/schedules');
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/schedules`);
       const list = await res.json();
       const tbody = document.getElementById('schedules-tbody');
       if (list.length === 0) {
@@ -1314,7 +1413,10 @@
         action: document.getElementById('sch-action').value === 'true',
         schedule_time: document.getElementById('sch-time').value
       };
-      const res = await apiFetch('/api/schedules', { method: 'POST', body: JSON.stringify(payload) });
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/schedules`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
       if (res.ok) loadSchedules();
       else alert((await res.json()).error);
     }
@@ -1326,19 +1428,22 @@
     }
 
     async function toggleSchedule(id, enabled) {
-      await apiFetch(`/api/schedules/${id}/toggle`, { method: 'PUT', body: JSON.stringify({ enabled }) });
+      await apiFetch(`/api/gateways/${currentDeviceId}/schedules/${id}/toggle`, {
+        method: 'PUT',
+        body: JSON.stringify({ enabled })
+      });
     }
 
     async function deleteSchedule(id) {
-      await apiFetch(`/api/schedules/${id}`, { method: 'DELETE' });
+      await apiFetch(`/api/gateways/${currentDeviceId}/schedules/${id}`, { method: 'DELETE' });
       loadSchedules();
     }
 
-    // ================= 4 KÊNH RELAY (THÊM / GỠ / ĐỔI TÊN / ĐIỀU KHIỂN) =================
+    // ================= 4 KÊNH RELAY =================
     function openAddDeviceModal() {
       const freeChannels = relayCache.filter(r => !r.is_added);
       if (freeChannels.length === 0) {
-        alert('Bạn đã thêm đủ tối đa 4 kênh Relay.');
+        alert('Bộ mạch này đã thêm đủ tối đa 4 kênh Relay.');
         return;
       }
       document.getElementById('modal-relay-channel').innerHTML = freeChannels
@@ -1357,13 +1462,13 @@
       const relay_name = document.getElementById('modal-relay-name').value.trim();
       if (!relay_name) { alert('Vui lòng nhập tên thiết bị.'); return; }
 
-      const res = await apiFetch('/api/relays/add', {
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/relays/add`, {
         method: 'POST',
         body: JSON.stringify({ relay_id, relay_name })
       });
       if (res.ok) {
         closeAddDeviceModal();
-        refreshData();
+        refreshData(true);
       } else {
         alert((await res.json()).error);
       }
@@ -1372,33 +1477,81 @@
     async function renameRelayDevice(channel, currentName) {
       const newName = prompt(`Đổi tên thiết bị cho Kênh ${channel}:`, currentName);
       if (newName && newName.trim() && newName.trim() !== currentName) {
-        const res = await apiFetch(`/api/relays/${channel}/name`, {
+        const res = await apiFetch(`/api/gateways/${currentDeviceId}/relays/${channel}/name`, {
           method: 'PUT',
           body: JSON.stringify({ relay_name: newName.trim() })
         });
-        if (res.ok) refreshData();
+        if (res.ok) refreshData(true);
       }
     }
 
     async function removeRelayDevice(channel, name) {
       if (!confirm(`Gỡ "${name}" (Kênh ${channel}) khỏi hệ thống?`)) return;
-      const res = await apiFetch(`/api/relays/${channel}`, { method: 'DELETE' });
-      if (res.ok) refreshData();
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/relays/${channel}`, { method: 'DELETE' });
+      if (res.ok) refreshData(true);
       else alert((await res.json()).error);
     }
 
     async function toggleRelay(id, newState) {
-      const res = await apiFetch(`/api/relays/${id}`, { method: 'POST', body: JSON.stringify({ state: newState }) });
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/relays/${id}/toggle`, {
+        method: 'POST',
+        body: JSON.stringify({ state: newState })
+      });
       if (!res.ok) alert((await res.json()).error);
-      refreshData();
+      refreshData(false);
     }
 
-    async function refreshData() {
-      // 1. Cảm biến
-      const sRes = await apiFetch('/api/sensors/latest');
-      const sensors = await sRes.json();
-      lastSensorList = sensors;
+    // ================= ĐỒNG BỘ TOÀN BỘ DỮ LIỆU GATEWAY =================
+    async function refreshData(syncInputs = false) {
+      if (!currentDeviceId) return;
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/overview`);
+      if (!res.ok) return;
+      const data = await res.json();
 
+      const gw = data.gateway;
+      currentGatewayPerm = data.permissions;
+      const isAdmin = currentGatewayPerm.role === 'admin';
+
+      document.getElementById('role-badge').innerText = currentGatewayPerm.role.toUpperCase();
+      document.getElementById('nav-users').classList.toggle('hidden', !isAdmin);
+      document.getElementById('btn-save-cfg').disabled = !isAdmin;
+      document.getElementById('btn-save-wifi').disabled = !isAdmin;
+
+      // Trạng thái kết nối Wi-Fi
+      const isOnline = gw.last_seen && (Date.now() - new Date(gw.last_seen).getTime()) < 60000;
+      document.getElementById('gw-online-dot').className = 'status-dot' + (isOnline ? '' : ' offline');
+      const speedVal = (gw.net_speed_mbps || 0).toFixed(1);
+      document.getElementById('gw-speed-text').innerText = `${speedVal} Mbps`;
+      document.getElementById('sys-device-id').innerText = gw.device_id;
+      document.getElementById('sys-net-speed').innerText = `${speedVal} Mbps`;
+      document.getElementById('sys-ip').innerText = gw.ip_address || 'Chưa kết nối';
+      document.getElementById('sys-rssi').innerText = `${gw.rssi || 0} dBm`;
+
+      const wifiTag = document.getElementById('wifi-sync-tag');
+      wifiTag.innerText = gw.wifi_pending_update ? 'Đang chờ ESP32 đồng bộ' : 'Đã đồng bộ';
+      wifiTag.className = gw.wifi_pending_update ? 'tag' : 'tag ok';
+
+      sysSettings.gas_threshold = gw.gas_threshold ?? 600;
+      sysSettings.temp_threshold = gw.temp_threshold ?? 38.0;
+      sysSettings.auto_ventilation = gw.auto_ventilation ?? true;
+      sysSettings.auto_gas_relay_id = gw.auto_gas_relay_id ?? 1;
+
+      if (syncInputs) {
+        document.getElementById('cfg-gas').value = sysSettings.gas_threshold;
+        document.getElementById('cfg-temp').value = sysSettings.temp_threshold;
+        document.getElementById('cfg-hum').value = sysSettings.hum_threshold;
+        document.getElementById('cfg-auto-fan').checked = sysSettings.auto_ventilation;
+        document.getElementById('wifi-ssid').value = gw.wifi_ssid || '';
+        if (isAdmin) loadUsers();
+      }
+
+      document.getElementById('sub-temp').innerText = `Ngưỡng báo động: ${sysSettings.temp_threshold} °C`;
+      document.getElementById('sub-hum').innerText = `Ngưỡng báo động: ${sysSettings.hum_threshold} %`;
+      document.getElementById('sub-gas').innerText = `Ngưỡng báo động: ${sysSettings.gas_threshold} ppm`;
+
+      // Cảm biến
+      const sensors = data.sensors || [];
+      lastSensorList = sensors;
       if (sensors.length > 0) {
         const last = sensors[sensors.length - 1];
         document.getElementById('val-temp').innerText = last.temperature.toFixed(1) + ' °C';
@@ -1433,14 +1586,18 @@
           alertBox.classList.add('hidden');
         }
         renderChart(sensors);
+      } else {
+        document.getElementById('val-temp').innerText = '-- °C';
+        document.getElementById('val-hum').innerText = '-- %';
+        document.getElementById('val-gas').innerText = '-- ppm';
+        document.getElementById('global-alert').classList.add('hidden');
+        if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
       }
 
-      // 2. 4 Kênh Relays
-      const rRes = await fetch('/api/relays');
-      const relays = await rRes.json();
+      // 4 Kênh Relays
+      const relays = data.relays || [];
       relayCache = relays;
 
-      // Đồng bộ nhãn 4 kênh sang tab Ngưỡng, Lịch hẹn & Thành viên
       relays.forEach(r => {
         const label = r.is_added ? `${r.relay_name} (Kênh ${r.relay_id})` : `Kênh ${r.relay_id} (Chưa thêm)`;
         const permSpan = document.getElementById(`lbl-perm-r${r.relay_id}`);
@@ -1451,11 +1608,8 @@
 
       const activeRelays = relays.filter(r => r.is_added);
       document.getElementById('device-count').innerText = activeRelays.length;
-
-      const isAdmin = currentUser.role === 'admin';
       document.getElementById('btn-add-device').classList.toggle('hidden', !isAdmin || activeRelays.length >= 4);
 
-      // Cập nhật dropdown chọn kênh trong Hẹn giờ & Cảnh báo Gas
       const schSelect = document.getElementById('sch-relay');
       const prevSchVal = schSelect.value;
       if (activeRelays.length > 0) {
@@ -1473,7 +1627,6 @@
         .join('');
       gasRelaySelect.value = String(sysSettings.auto_gas_relay_id || 1);
 
-      // Render danh sách thiết bị đã thêm
       const container = document.getElementById('relay-container');
       if (activeRelays.length === 0) {
         container.innerHTML = `
@@ -1485,7 +1638,7 @@
         container.innerHTML = activeRelays.map(r => {
           const isOn = !!r.state;
           const permKey = `can_relay_${r.relay_id}`;
-          const hasPerm = isAdmin || (currentUser.role === 'operator' && !!currentUser[permKey]);
+          const hasPerm = isAdmin || (currentGatewayPerm.role === 'operator' && !!currentGatewayPerm[permKey]);
           return `
             <div class="relay-tile ${isOn ? 'is-on' : ''}">
               <div class="relay-left">
@@ -1512,28 +1665,26 @@
         }).join('');
       }
 
-      // 3. Nhật ký, Lịch hẹn & Trạng thái Wi-Fi
-      const lRes = await apiFetch('/api/logs');
-      const logs = await lRes.json();
-      document.getElementById('logs-tbody').innerHTML = logs.map(l => `
+      // Nhật ký
+      document.getElementById('logs-tbody').innerHTML = (data.logs || []).map(l => `
         <tr>
           <td style="color:var(--muted);">${new Date(l.created_at).toLocaleTimeString('vi-VN')}</td>
-          <td><strong>${l.username}</strong></td>
+          <td><strong>${l.actor_email}</strong></td>
           <td>${l.action_desc}</td>
         </tr>
       `).join('');
 
-      await loadGatewayStatus();
       await loadSchedules();
       lucide.createIcons();
     }
 
     async function exportCSV() {
-      const res = await apiFetch('/api/sensors/export');
+      if (!currentDeviceId) return;
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/export`);
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = 'baocao_smarthome.csv'; a.click();
+      a.href = url; a.download = `baocao_${currentDeviceId}.csv`; a.click();
     }
 
     // ================= CHIA SẺ QUYỀN THÀNH VIÊN =================
@@ -1553,7 +1704,10 @@
         can_relay_4: document.getElementById('perm-r4').checked,
       };
       if (!payload.email) { alert('Vui lòng nhập Email tài khoản cần chia sẻ.'); return; }
-      const res = await apiFetch('/api/users/share', { method: 'POST', body: JSON.stringify(payload) });
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/members/share`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
       const data = await res.json();
       if (res.ok) {
         document.getElementById('share-email').value = '';
@@ -1565,42 +1719,40 @@
     }
 
     async function loadUsers() {
-      const res = await apiFetch('/api/users');
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/members`);
+      if (!res.ok) return;
       const users = await res.json();
-      document.getElementById('users-tbody').innerHTML = users.map(u => {
-        const isSelf = u.id === currentUser.id;
-        return `
-          <tr>
-            <td><strong>${u.email || u.username}</strong></td>
-            <td>${u.full_name}</td>
-            <td>
-              <select style="margin:0; padding:5px;" onchange="updateUserPerm(${u.id}, this.value, ${u.can_relay_1}, ${u.can_relay_2}, ${u.can_relay_3}, ${u.can_relay_4})" ${isSelf ? 'disabled' : ''}>
-                <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
-                <option value="operator" ${u.role === 'operator' ? 'selected' : ''}>Operator</option>
-                <option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>Viewer</option>
-              </select>
-            </td>
-            <td><input type="checkbox" ${u.can_relay_1 ? 'checked' : ''} ${u.role === 'admin' ? 'disabled' : ''} onchange="updateUserPerm(${u.id}, '${u.role}', this.checked, ${u.can_relay_2}, ${u.can_relay_3}, ${u.can_relay_4})"></td>
-            <td><input type="checkbox" ${u.can_relay_2 ? 'checked' : ''} ${u.role === 'admin' ? 'disabled' : ''} onchange="updateUserPerm(${u.id}, '${u.role}', ${u.can_relay_1}, this.checked, ${u.can_relay_3}, ${u.can_relay_4})"></td>
-            <td><input type="checkbox" ${u.can_relay_3 ? 'checked' : ''} ${u.role === 'admin' ? 'disabled' : ''} onchange="updateUserPerm(${u.id}, '${u.role}', ${u.can_relay_1}, ${u.can_relay_2}, this.checked, ${u.can_relay_4})"></td>
-            <td><input type="checkbox" ${u.can_relay_4 ? 'checked' : ''} ${u.role === 'admin' ? 'disabled' : ''} onchange="updateUserPerm(${u.id}, '${u.role}', ${u.can_relay_1}, ${u.can_relay_2}, ${u.can_relay_3}, this.checked)"></td>
-            <td>${!isSelf ? `<button class="danger" style="padding:5px 10px; font-size:12px;" onclick="deleteUser(${u.id})">Xóa</button>` : '<span style="color:var(--muted);">Bạn</span>'}</td>
-          </tr>
-        `;
-      }).join('');
+      document.getElementById('users-tbody').innerHTML = users.map(u => `
+        <tr>
+          <td><strong>${u.email}</strong></td>
+          <td>${u.full_name}</td>
+          <td>
+            <select style="margin:0; padding:5px;" onchange="updateUserPerm('${u.email}', this.value, ${u.can_relay_1}, ${u.can_relay_2}, ${u.can_relay_3}, ${u.can_relay_4})" ${u.is_owner ? 'disabled' : ''}>
+              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+              <option value="operator" ${u.role === 'operator' ? 'selected' : ''}>Operator</option>
+              <option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>Viewer</option>
+            </select>
+          </td>
+          <td><input type="checkbox" ${u.can_relay_1 ? 'checked' : ''} ${u.role === 'admin' ? 'disabled' : ''} onchange="updateUserPerm('${u.email}', '${u.role}', this.checked, ${u.can_relay_2}, ${u.can_relay_3}, ${u.can_relay_4})"></td>
+          <td><input type="checkbox" ${u.can_relay_2 ? 'checked' : ''} ${u.role === 'admin' ? 'disabled' : ''} onchange="updateUserPerm('${u.email}', '${u.role}', ${u.can_relay_1}, this.checked, ${u.can_relay_3}, ${u.can_relay_4})"></td>
+          <td><input type="checkbox" ${u.can_relay_3 ? 'checked' : ''} ${u.role === 'admin' ? 'disabled' : ''} onchange="updateUserPerm('${u.email}', '${u.role}', ${u.can_relay_1}, ${u.can_relay_2}, this.checked, ${u.can_relay_4})"></td>
+          <td><input type="checkbox" ${u.can_relay_4 ? 'checked' : ''} ${u.role === 'admin' ? 'disabled' : ''} onchange="updateUserPerm('${u.email}', '${u.role}', ${u.can_relay_1}, ${u.can_relay_2}, ${u.can_relay_3}, this.checked)"></td>
+          <td>${!u.is_owner ? `<button class="danger" style="padding:5px 10px; font-size:12px;" onclick="deleteUser(${u.id})">Xóa</button>` : '<span style="color:var(--muted);">Chủ mạch</span>'}</td>
+        </tr>
+      `).join('');
     }
 
-    async function updateUserPerm(id, role, r1, r2, r3, r4) {
-      await apiFetch(`/api/users/${id}/permissions`, {
-        method: 'PUT',
-        body: JSON.stringify({ role, can_relay_1: r1, can_relay_2: r2, can_relay_3: r3, can_relay_4: r4 })
+    async function updateUserPerm(email, role, r1, r2, r3, r4) {
+      await apiFetch(`/api/gateways/${currentDeviceId}/members/share`, {
+        method: 'POST',
+        body: JSON.stringify({ email, role, can_relay_1: r1, can_relay_2: r2, can_relay_3: r3, can_relay_4: r4 })
       });
       loadUsers();
     }
 
-    async function deleteUser(id) {
-      if (!confirm('Xóa thành viên này khỏi danh sách?')) return;
-      await apiFetch(`/api/users/${id}`, { method: 'DELETE' });
+    async function deleteUser(userId) {
+      if (!confirm('Thu hồi quyền truy cập của thành viên này?')) return;
+      await apiFetch(`/api/gateways/${currentDeviceId}/members/${userId}`, { method: 'DELETE' });
       loadUsers();
     }
 
