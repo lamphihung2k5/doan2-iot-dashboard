@@ -10,6 +10,10 @@ const pool = new Pool({
   max: 5,
 });
 
+pool.on('error', (err) => {
+  console.error('Lỗi kết nối PostgreSQL pool:', err.message);
+});
+
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
 const JWT_SECRET = process.env.JWT_SECRET || 'doan2_smart_home_gateway_secret';
@@ -319,7 +323,6 @@ app.get('/api/me', authMiddleware, async (req, res) => {
 });
 
 // ================= API QUẢN LÝ NHIỀU BỘ ĐIỀU KHIỂN (GATEWAYS) =================
-// Lấy danh sách các bộ Gateway mà user đang sở hữu hoặc được chia sẻ
 app.get('/api/gateways', authMiddleware, async (req, res) => {
   const { rows } = await pool.query(
     `SELECT d.device_id, d.device_name, d.owner_id, d.last_seen, d.ip_address, d.net_speed_mbps, d.rssi,
@@ -333,7 +336,6 @@ app.get('/api/gateways', authMiddleware, async (req, res) => {
   res.json(rows);
 });
 
-// Khách hàng thêm / đăng ký nhận chủ 1 bộ điều khiển mới bằng Mã mạch (device_id)
 app.post('/api/gateways', authMiddleware, async (req, res) => {
   const rawId = (req.body.device_id || '').trim();
   const deviceName = (req.body.device_name || '').trim();
@@ -354,14 +356,12 @@ app.post('/api/gateways', authMiddleware, async (req, res) => {
     [deviceId, deviceName, req.user.id]
   );
 
-  // Cấp quyền Admin toàn phần trên bộ mạch này cho người thêm
   await pool.query(
     `INSERT INTO device_members (device_id, user_id, role, can_relay_1, can_relay_2, can_relay_3, can_relay_4)
      VALUES ($1, $2, 'admin', true, true, true, true)`,
     [deviceId, req.user.id]
   );
 
-  // Khởi tạo sẵn 4 kênh Relay ở trạng thái chưa thêm (is_added = false)
   for (let ch = 1; ch <= 4; ch++) {
     await pool.query(
       `INSERT INTO device_relays (device_id, relay_id, relay_name, state, is_added)
@@ -378,7 +378,6 @@ app.post('/api/gateways', authMiddleware, async (req, res) => {
   res.status(201).json({ device_id: deviceId, device_name: deviceName, role: 'admin' });
 });
 
-// Đổi tên bộ Gateway hoặc xóa khỏi tài khoản
 app.put('/api/gateways/:deviceId', authMiddleware, gatewayAccessMiddleware, async (req, res) => {
   if (req.gateway.role !== 'admin') return res.status(403).json({ error: 'Chỉ chủ mạch (Admin) mới được đổi tên' });
   const name = (req.body.device_name || '').trim();
@@ -389,7 +388,6 @@ app.put('/api/gateways/:deviceId', authMiddleware, gatewayAccessMiddleware, asyn
 
 app.delete('/api/gateways/:deviceId', authMiddleware, gatewayAccessMiddleware, async (req, res) => {
   if (req.gateway.owner_id !== req.user.id) {
-    // Nếu chỉ là thành viên được chia sẻ thì tự rời khỏi mạch
     await pool.query('DELETE FROM device_members WHERE device_id = $1 AND user_id = $2', [
       req.gateway.device_id,
       req.user.id,
@@ -616,6 +614,7 @@ app.delete('/api/gateways/:deviceId/schedules/:id', authMiddleware, gatewayAcces
 });
 
 app.get('/api/gateways/:deviceId/overview', authMiddleware, gatewayAccessMiddleware, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const devId = req.gateway.device_id;
   const [sensorsRes, relaysRes, logsRes, devRes] = await Promise.all([
     pool.query('SELECT * FROM gateway_sensor_logs WHERE device_id = $1 ORDER BY created_at DESC LIMIT 25', [devId]),
@@ -741,6 +740,7 @@ app.post('/api/sensors', async (req, res) => {
 });
 
 app.get('/api/relays', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const deviceId = (req.query.device_id || '').trim().toUpperCase();
   if (!deviceId) return res.status(400).json({ error: 'Thiếu tham số ?device_id=...' });
   const { rows } = await pool.query(
@@ -775,6 +775,7 @@ app.post('/api/device/status', async (req, res) => {
 });
 
 app.get('/api/esp32/config', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const deviceId = (req.query.device_id || '').trim().toUpperCase();
   if (!deviceId) return res.status(400).json({ error: 'Thiếu tham số ?device_id=...' });
   const { rows } = await pool.query(
