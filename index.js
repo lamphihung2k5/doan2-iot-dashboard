@@ -47,7 +47,6 @@ async function supabaseAuthRequest(endpoint, body, bearerToken = null) {
 // ================= KHỞI TẠO & DI TRÚ DATABASE MULTI-GATEWAY =================
 async function initDatabase() {
   try {
-    // 1. Bảng người dùng toàn hệ thống
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -57,7 +56,6 @@ async function initDatabase() {
       );
     `);
 
-    // 2. Bảng danh sách bộ điều khiển ESP32 (mỗi bộ 1 device_id duy nhất)
     await pool.query(`
       CREATE TABLE IF NOT EXISTS devices (
         device_id VARCHAR(64) PRIMARY KEY,
@@ -79,7 +77,6 @@ async function initDatabase() {
       );
     `);
 
-    // 3. Bảng phân quyền thành viên theo từng bộ Gateway
     await pool.query(`
       CREATE TABLE IF NOT EXISTS device_members (
         device_id VARCHAR(64) NOT NULL REFERENCES devices(device_id) ON DELETE CASCADE,
@@ -94,7 +91,6 @@ async function initDatabase() {
       );
     `);
 
-    // 4. Bảng trạng thái 4 kênh Relay cho từng Gateway
     await pool.query(`
       CREATE TABLE IF NOT EXISTS device_relays (
         device_id VARCHAR(64) NOT NULL REFERENCES devices(device_id) ON DELETE CASCADE,
@@ -102,12 +98,13 @@ async function initDatabase() {
         relay_name VARCHAR(100) NOT NULL,
         state BOOLEAN DEFAULT false,
         is_added BOOLEAN DEFAULT false,
+        auto_off_at TIMESTAMPTZ DEFAULT NULL,
         updated_at TIMESTAMPTZ DEFAULT NOW(),
         PRIMARY KEY (device_id, relay_id)
       );
     `);
+    await pool.query(`ALTER TABLE device_relays ADD COLUMN IF NOT EXISTS auto_off_at TIMESTAMPTZ DEFAULT NULL;`);
 
-    // 5. Bảng dữ liệu cảm biến gắn theo từng device_id
     await pool.query(`
       CREATE TABLE IF NOT EXISTS gateway_sensor_logs (
         id SERIAL PRIMARY KEY,
@@ -120,7 +117,6 @@ async function initDatabase() {
     `);
     await pool.query(`CREATE INDEX IF NOT EXISTS idx_gw_sensor_dev_time ON gateway_sensor_logs(device_id, created_at DESC);`);
 
-    // 6. Bảng nhật ký thao tác theo từng Gateway
     await pool.query(`
       CREATE TABLE IF NOT EXISTS gateway_action_logs (
         id SERIAL PRIMARY KEY,
@@ -131,59 +127,114 @@ async function initDatabase() {
       );
     `);
 
-    // 7. Bảng lịch hẹn giờ theo từng Gateway & từng Relay
     await pool.query(`
       CREATE TABLE IF NOT EXISTS gateway_schedules (
         id SERIAL PRIMARY KEY,
         device_id VARCHAR(64) NOT NULL REFERENCES devices(device_id) ON DELETE CASCADE,
         relay_id INT NOT NULL,
-        action BOOLEAN NOT NULL,
-        schedule_time VARCHAR(5) NOT NULL,
+        action BOOLEAN DEFAULT true,
+        schedule_time VARCHAR(5),
+        on_time VARCHAR(5),
+        off_time VARCHAR(5),
         enabled BOOLEAN DEFAULT true,
         last_triggered_date VARCHAR(20),
+        last_on_date VARCHAR(20),
+        last_off_date VARCHAR(20),
         created_at TIMESTAMPTZ DEFAULT NOW()
       );
     `);
 
-    console.log('[INIT] Toàn bộ Database Multi-Gateway + Supabase Auth đã sẵn sàng.');
+    // Di trú dữ liệu lịch cũ sang cấu trúc hỗ trợ cả khung giờ Bật & Tắt
+    await pool.query(`ALTER TABLE gateway_schedules ADD COLUMN IF NOT EXISTS on_time VARCHAR(5);`);
+    await pool.query(`ALTER TABLE gateway_schedules ADD COLUMN IF NOT EXISTS off_time VARCHAR(5);`);
+    await pool.query(`ALTER TABLE gateway_schedules ADD COLUMN IF NOT EXISTS last_on_date VARCHAR(20);`);
+    await pool.query(`ALTER TABLE gateway_schedules ADD COLUMN IF NOT EXISTS last_off_date VARCHAR(20);`);
+    await pool.query(`ALTER TABLE gateway_schedules ALTER COLUMN action DROP NOT NULL;`);
+    await pool.query(`ALTER TABLE gateway_schedules ALTER COLUMN schedule_time DROP NOT NULL;`);
+    await pool.query(`
+      UPDATE gateway_schedules
+      SET on_time = CASE WHEN action = true THEN schedule_time ELSE NULL END,
+          off_time = CASE WHEN action = false THEN schedule_time ELSE NULL END
+      WHERE on_time IS NULL AND off_time IS NULL AND schedule_time IS NOT NULL;
+    `);
+
+    console.log('[INIT] Toàn bộ Database Multi-Gateway + Hẹn giờ Bật/Tắt & Đếm ngược đã sẵn sàng.');
   } catch (err) {
     console.error('Lỗi khởi tạo Database:', err.message);
   }
 }
 initDatabase();
 
-// ================= BỘ ĐẾM HẸN GIỜ THỜI GIAN THỰC (GIỜ VIỆT NAM) =================
+// ================= BỘ ĐẾM THỜI GIAN THỰC (HẸN GIỜ BẬT/TẮT & ĐẾM NGƯỢC TẮT) =================
 setInterval(async () => {
   try {
+    // 1. Xử lý các kênh Relay đang chạy chế độ đếm ngược (auto_off_at <= NOW())
+    const expiredTimers = await pool.query(
+      `UPDATE device_relays
+       SET state = false, auto_off_at = NULL, updated_at = NOW()
+       WHERE state = true AND auto_off_at IS NOT NULL AND auto_off_at <= NOW()
+       RETURNING device_id, relay_id, relay_name`
+    );
+
+    for (const item of expiredTimers.rows) {
+      await pool.query(
+        'INSERT INTO gateway_action_logs (device_id, actor_email, action_desc) VALUES ($1, $2, $3)',
+        [item.device_id, 'TIMER', `Hết thời gian đếm ngược -> Tự động TẮT ${item.relay_name} (Kênh ${item.relay_id})`]
+      );
+    }
+
+    // 2. Xử lý lịch hẹn giờ cố định theo giờ Việt Nam (UTC+7)
     const nowVN = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
     const hh = String(nowVN.getHours()).padStart(2, '0');
     const mm = String(nowVN.getMinutes()).padStart(2, '0');
     const currentTime = `${hh}:${mm}`;
     const todayStr = `${nowVN.getFullYear()}-${String(nowVN.getMonth() + 1).padStart(2, '0')}-${String(nowVN.getDate()).padStart(2, '0')}`;
 
-    const { rows } = await pool.query(
+    // Kiểm tra giờ BẬT (on_time)
+    const onSchedules = await pool.query(
       `SELECT s.*, r.relay_name FROM gateway_schedules s
        JOIN device_relays r ON s.device_id = r.device_id AND s.relay_id = r.relay_id
-       WHERE s.enabled = true AND r.is_added = true AND s.schedule_time = $1
-         AND (s.last_triggered_date IS NULL OR s.last_triggered_date != $2)`,
+       WHERE s.enabled = true AND r.is_added = true AND s.on_time = $1
+         AND (s.last_on_date IS NULL OR s.last_on_date != $2)`,
       [currentTime, todayStr]
     );
 
-    for (const sch of rows) {
+    for (const sch of onSchedules.rows) {
       await pool.query(
-        'UPDATE device_relays SET state = $1, updated_at = NOW() WHERE device_id = $2 AND relay_id = $3',
-        [sch.action, sch.device_id, sch.relay_id]
+        'UPDATE device_relays SET state = true, auto_off_at = NULL, updated_at = NOW() WHERE device_id = $1 AND relay_id = $2',
+        [sch.device_id, sch.relay_id]
       );
-      await pool.query('UPDATE gateway_schedules SET last_triggered_date = $1 WHERE id = $2', [todayStr, sch.id]);
+      await pool.query('UPDATE gateway_schedules SET last_on_date = $1 WHERE id = $2', [todayStr, sch.id]);
       await pool.query(
         'INSERT INTO gateway_action_logs (device_id, actor_email, action_desc) VALUES ($1, $2, $3)',
-        [sch.device_id, 'SCHEDULER', `Hẹn giờ (${currentTime}) -> ${sch.action ? 'BẬT' : 'TẮT'} ${sch.relay_name}`]
+        [sch.device_id, 'SCHEDULER', `Lịch hẹn (${currentTime}) -> Tự động BẬT ${sch.relay_name}`]
+      );
+    }
+
+    // Kiểm tra giờ TẮT (off_time)
+    const offSchedules = await pool.query(
+      `SELECT s.*, r.relay_name FROM gateway_schedules s
+       JOIN device_relays r ON s.device_id = r.device_id AND s.relay_id = r.relay_id
+       WHERE s.enabled = true AND r.is_added = true AND s.off_time = $1
+         AND (s.last_off_date IS NULL OR s.last_off_date != $2)`,
+      [currentTime, todayStr]
+    );
+
+    for (const sch of offSchedules.rows) {
+      await pool.query(
+        'UPDATE device_relays SET state = false, auto_off_at = NULL, updated_at = NOW() WHERE device_id = $1 AND relay_id = $2',
+        [sch.device_id, sch.relay_id]
+      );
+      await pool.query('UPDATE gateway_schedules SET last_off_date = $1 WHERE id = $2', [todayStr, sch.id]);
+      await pool.query(
+        'INSERT INTO gateway_action_logs (device_id, actor_email, action_desc) VALUES ($1, $2, $3)',
+        [sch.device_id, 'SCHEDULER', `Lịch hẹn (${currentTime}) -> Tự động TẮT ${sch.relay_name}`]
       );
     }
   } catch (err) {
     console.error('Lỗi bộ đếm hẹn giờ:', err.message);
   }
-}, 20000);
+}, 5000);
 
 // Middleware xác thực JWT người dùng
 function authMiddleware(req, res, next) {
@@ -220,7 +271,7 @@ async function gatewayAccessMiddleware(req, res, next) {
 
 app.get('/healthz', (req, res) => res.send('ok'));
 
-// ================= API ĐĂNG KÝ, ĐĂNG NHẬP & QUÊN MẬT KHẨU (SUPABASE AUTH) =================
+// ================= API ĐĂNG KÝ, ĐĂNG NHẬP & QUÊN MẬT KHẨU =================
 app.post('/api/register', async (req, res) => {
   const { email, password, full_name } = req.body;
   if (!email || !password || !full_name) {
@@ -487,7 +538,7 @@ app.post('/api/gateways/:deviceId/relays/add', authMiddleware, gatewayAccessMidd
 
   const { rows } = await pool.query(
     `UPDATE device_relays
-     SET relay_name = $1, is_added = true, state = false, updated_at = NOW()
+     SET relay_name = $1, is_added = true, state = false, auto_off_at = NULL, updated_at = NOW()
      WHERE device_id = $2 AND relay_id = $3 RETURNING *`,
     [relay_name, req.gateway.device_id, ch]
   );
@@ -520,7 +571,7 @@ app.delete('/api/gateways/:deviceId/relays/:relayId', authMiddleware, gatewayAcc
   if (req.gateway.role !== 'admin') return res.status(403).json({ error: 'Chỉ Admin mới được gỡ thiết bị' });
   const ch = parseInt(req.params.relayId, 10);
   const { rows } = await pool.query(
-    'UPDATE device_relays SET is_added = false, state = false, updated_at = NOW() WHERE device_id = $1 AND relay_id = $2 RETURNING *',
+    'UPDATE device_relays SET is_added = false, state = false, auto_off_at = NULL, updated_at = NOW() WHERE device_id = $1 AND relay_id = $2 RETURNING *',
     [req.gateway.device_id, ch]
   );
   await pool.query('DELETE FROM gateway_schedules WHERE device_id = $1 AND relay_id = $2', [req.gateway.device_id, ch]);
@@ -531,6 +582,7 @@ app.delete('/api/gateways/:deviceId/relays/:relayId', authMiddleware, gatewayAcc
   res.json(rows[0]);
 });
 
+// Bật/tắt thủ công (hủy đếm ngược nếu người dùng tự gạt công tắc)
 app.post('/api/gateways/:deviceId/relays/:relayId/toggle', authMiddleware, gatewayAccessMiddleware, async (req, res) => {
   const ch = parseInt(req.params.relayId, 10);
   const { state } = req.body;
@@ -552,7 +604,7 @@ app.post('/api/gateways/:deviceId/relays/:relayId/toggle', authMiddleware, gatew
   }
 
   const { rows } = await pool.query(
-    'UPDATE device_relays SET state = $1, updated_at = NOW() WHERE device_id = $2 AND relay_id = $3 RETURNING *',
+    'UPDATE device_relays SET state = $1, auto_off_at = NULL, updated_at = NOW() WHERE device_id = $2 AND relay_id = $3 RETURNING *',
     [!!state, req.gateway.device_id, ch]
   );
 
@@ -563,10 +615,48 @@ app.post('/api/gateways/:deviceId/relays/:relayId/toggle', authMiddleware, gatew
   res.json(rows[0]);
 });
 
-// ================= API HẸN GIỜ, CÀI ĐẶT NGƯỠNG & WI-FI THEO TỪNG GATEWAY =================
+// Bật thiết bị trong N phút rồi tự động tắt (Countdown Timer)
+app.post('/api/gateways/:deviceId/relays/:relayId/timer', authMiddleware, gatewayAccessMiddleware, async (req, res) => {
+  const ch = parseInt(req.params.relayId, 10);
+  const minutes = parseInt(req.body.minutes, 10);
+
+  if (req.gateway.role === 'viewer') {
+    return res.status(403).json({ error: 'Tài khoản Chỉ xem không được phép điều khiển!' });
+  }
+  const permCol = `can_relay_${ch}`;
+  if (req.gateway.role !== 'admin' && !req.gateway[permCol]) {
+    return res.status(403).json({ error: `Bạn chưa được cấp quyền điều khiển Kênh ${ch}!` });
+  }
+  if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) {
+    return res.status(400).json({ error: 'Thời gian đếm ngược phải từ 1 đến 1440 phút (24 giờ).' });
+  }
+
+  const devCheck = await pool.query(
+    'SELECT is_added, relay_name FROM device_relays WHERE device_id = $1 AND relay_id = $2',
+    [req.gateway.device_id, ch]
+  );
+  if (!devCheck.rows[0]?.is_added) {
+    return res.status(400).json({ error: 'Thiết bị này chưa được thêm vào hệ thống!' });
+  }
+
+  const { rows } = await pool.query(
+    `UPDATE device_relays
+     SET state = true, auto_off_at = NOW() + ($1 * INTERVAL '1 minute'), updated_at = NOW()
+     WHERE device_id = $2 AND relay_id = $3 RETURNING *`,
+    [minutes, req.gateway.device_id, ch]
+  );
+
+  await pool.query(
+    'INSERT INTO gateway_action_logs (device_id, actor_email, action_desc) VALUES ($1, $2, $3)',
+    [req.gateway.device_id, req.user.email, `BẬT ${rows[0].relay_name} trong ${minutes} phút (tự động tắt sau ${minutes}p)`]
+  );
+  res.json(rows[0]);
+});
+
+// ================= API HẸN GIỜ BẬT LÚC NÀO & TẮT LÚC NÀO =================
 app.get('/api/gateways/:deviceId/schedules', authMiddleware, gatewayAccessMiddleware, async (req, res) => {
   const { rows } = await pool.query(
-    'SELECT * FROM gateway_schedules WHERE device_id = $1 ORDER BY schedule_time ASC',
+    'SELECT * FROM gateway_schedules WHERE device_id = $1 ORDER BY COALESCE(on_time, off_time) ASC',
     [req.gateway.device_id]
   );
   res.json(rows);
@@ -575,8 +665,15 @@ app.get('/api/gateways/:deviceId/schedules', authMiddleware, gatewayAccessMiddle
 app.post('/api/gateways/:deviceId/schedules', authMiddleware, gatewayAccessMiddleware, async (req, res) => {
   if (req.gateway.role === 'viewer') return res.status(403).json({ error: 'Tài khoản Chỉ xem không thể tạo lịch hẹn giờ' });
   const ch = parseInt(req.body.relay_id, 10);
-  const { action, schedule_time } = req.body;
-  if (!ch || !schedule_time) return res.status(400).json({ error: 'Thiếu thông tin hẹn giờ' });
+  const onTime = (req.body.on_time || '').trim() || null;
+  const offTime = (req.body.off_time || '').trim() || null;
+
+  if (!ch || (!onTime && !offTime)) {
+    return res.status(400).json({ error: 'Vui lòng chọn ít nhất Giờ BẬT hoặc Giờ TẮT' });
+  }
+  if (onTime && offTime && onTime === offTime) {
+    return res.status(400).json({ error: 'Giờ BẬT và Giờ TẮT không được trùng nhau' });
+  }
 
   const devCheck = await pool.query(
     'SELECT is_added, relay_name FROM device_relays WHERE device_id = $1 AND relay_id = $2',
@@ -585,12 +682,18 @@ app.post('/api/gateways/:deviceId/schedules', authMiddleware, gatewayAccessMiddl
   if (!devCheck.rows[0]?.is_added) return res.status(400).json({ error: 'Kênh thiết bị này chưa được thêm!' });
 
   const { rows } = await pool.query(
-    'INSERT INTO gateway_schedules (device_id, relay_id, action, schedule_time, enabled) VALUES ($1, $2, $3, $4, true) RETURNING *',
-    [req.gateway.device_id, ch, !!action, schedule_time]
+    `INSERT INTO gateway_schedules (device_id, relay_id, on_time, off_time, enabled)
+     VALUES ($1, $2, $3, $4, true) RETURNING *`,
+    [req.gateway.device_id, ch, onTime, offTime]
   );
+
+  const descParts = [];
+  if (onTime) descParts.push(`Bật lúc ${onTime}`);
+  if (offTime) descParts.push(`Tắt lúc ${offTime}`);
+
   await pool.query(
     'INSERT INTO gateway_action_logs (device_id, actor_email, action_desc) VALUES ($1, $2, $3)',
-    [req.gateway.device_id, req.user.email, `Thêm lịch hẹn: ${action ? 'BẬT' : 'TẮT'} ${devCheck.rows[0].relay_name} lúc ${schedule_time}`]
+    [req.gateway.device_id, req.user.email, `Thêm lịch hẹn ${devCheck.rows[0].relay_name}: ${descParts.join(' • ')}`]
   );
   res.status(201).json(rows[0]);
 });
@@ -692,7 +795,7 @@ app.get('/api/gateways/:deviceId/export', authMiddleware, gatewayAccessMiddlewar
   res.send('\uFEFF' + csv);
 });
 
-// ================= API DÀNH RIÊNG CHO PHẦN CỨNG ESP32 (ĐỊNH DANH QUA device_id) =================
+// ================= API DÀNH RIÊNG CHO PHẦN CỨNG ESP32 =================
 app.post('/api/sensors', async (req, res) => {
   try {
     const deviceId = (req.body.device_id || '').trim().toUpperCase();
@@ -721,7 +824,7 @@ app.post('/api/sensors', async (req, res) => {
       );
       if (targetRes.rows[0] && targetRes.rows[0].is_added && !targetRes.rows[0].state) {
         await pool.query(
-          'UPDATE device_relays SET state = true, updated_at = NOW() WHERE device_id = $1 AND relay_id = $2',
+          'UPDATE device_relays SET state = true, auto_off_at = NULL, updated_at = NOW() WHERE device_id = $1 AND relay_id = $2',
           [deviceId, targetRelayId]
         );
         await pool.query(
@@ -744,7 +847,7 @@ app.get('/api/relays', async (req, res) => {
   const deviceId = (req.query.device_id || '').trim().toUpperCase();
   if (!deviceId) return res.status(400).json({ error: 'Thiếu tham số ?device_id=...' });
   const { rows } = await pool.query(
-    'SELECT relay_id, relay_name, state, is_added FROM device_relays WHERE device_id = $1 ORDER BY relay_id ASC',
+    'SELECT relay_id, relay_name, state, is_added, auto_off_at FROM device_relays WHERE device_id = $1 ORDER BY relay_id ASC',
     [deviceId]
   );
   res.json(rows);

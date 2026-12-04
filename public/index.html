@@ -389,6 +389,7 @@
       background: var(--surface-soft); color: var(--muted); border: 1px solid var(--border);
     }
     .tag.ok { background: var(--success-soft); color: var(--success); border-color: transparent; }
+    .tag.warn { background: rgba(245, 158, 11, 0.16); color: var(--warning); border-color: transparent; }
     .tag.danger { background: var(--danger); color: #fff; border-color: transparent; }
 
     /* Alert Banner */
@@ -417,6 +418,7 @@
       background: var(--surface-soft);
       border: 1px solid var(--border);
       transition: border-color 0.2s;
+      gap: 10px;
     }
     .relay-tile.is-on { border-color: var(--success); }
     .relay-left { display: flex; align-items: center; gap: 12px; }
@@ -425,12 +427,34 @@
       background: var(--surface); border: 1px solid var(--border);
       display: flex; align-items: center; justify-content: center;
       color: var(--muted);
+      flex-shrink: 0;
     }
     .relay-tile.is-on .relay-icon-box {
       background: var(--success-soft); border-color: transparent; color: var(--success);
     }
     .relay-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .relay-name { font-weight: 600; font-size: 14.5px; }
+
+    /* Preset duration pills */
+    .preset-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .preset-pill {
+      padding: 6px 12px;
+      font-size: 12.5px;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .preset-pill:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
 
     /* Toggle Switch */
     .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
@@ -596,7 +620,6 @@
           <div class="brand-mark"><i data-lucide="cpu"></i></div>
           <div class="brand-text">
             <h2>SmartHome OS</h2>
-            
           </div>
         </div>
         <button type="button" class="collapse-btn" id="sidebar-collapse-btn" onclick="toggleCollapseSidebar()" title="Thu gọn / Mở rộng menu">
@@ -608,7 +631,7 @@
       <button class="nav-item active" onclick="switchTab('tab-monitor', 'Tổng quan & Thiết bị', this)" title="Tổng quan">
         <i data-lucide="layout-dashboard"></i> <span class="nav-label">Tổng quan</span>
       </button>
-      <button class="nav-item" onclick="switchTab('tab-schedule', 'Hẹn giờ thời gian thực', this)" title="Lịch hẹn giờ">
+      <button class="nav-item" onclick="switchTab('tab-schedule', 'Hẹn giờ & Đếm ngược tự tắt', this)" title="Lịch hẹn giờ">
         <i data-lucide="clock"></i> <span class="nav-label">Lịch hẹn giờ</span>
       </button>
       <button class="nav-item" onclick="switchTab('tab-auto', 'Ngưỡng báo động & Nhật ký', this)" title="Ngưỡng & Nhật ký">
@@ -656,7 +679,6 @@
           </div>
         </div>
 
-        <!-- BỘ CHỌN BỘ ĐIỀU KHIỂN (GATEWAY SWITCHER) & TRẠNG THÁI WI-FI -->
         <div class="status-bar">
           <div class="gateway-switcher" title="Chọn bộ điều khiển ESP32">
             <i data-lucide="router" style="width:15px; height:15px; color:var(--primary); margin-left:4px;"></i>
@@ -733,7 +755,7 @@
               <div class="card-header">
                 <div>
                   <h3 class="card-title">Thiết bị của bạn (<span id="device-count">0</span>/4)</h3>
-                  <div class="card-sub">Thêm kênh Relay để đặt tên, điều khiển và hẹn giờ</div>
+                  <div class="card-sub">Bật/tắt trực tiếp hoặc bấm biểu tượng đồng hồ để hẹn phút tự tắt</div>
                 </div>
                 <button id="btn-add-device" onclick="openAddDeviceModal()">
                   <i data-lucide="plus"></i> Thêm thiết bị
@@ -746,7 +768,6 @@
               <div class="card-header">
                 <div>
                   <h3 class="card-title">Biểu đồ nhiệt độ và độ ẩm</h3>
-                  <div class="card-sub"></div>
                 </div>
               </div>
               <canvas id="mainChart" height="175"></canvas>
@@ -754,41 +775,88 @@
           </div>
         </div>
 
-        <!-- TAB 2: HẸN GIỜ BẬT TẮT THỜI GIAN THỰC -->
+        <!-- TAB 2: HẸN GIỜ BẬT/TẮT & ĐẾM NGƯỢC TỰ TẮT -->
         <div id="tab-schedule" class="hidden">
           <div class="grid-2">
+            <!-- CỘT TRÁI: CHỌN CHẾ ĐỘ HẸN GIỜ -->
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title">Tạo lịch hẹn giờ mới</h3>
-                  <div class="card-sub">Hoạt động theo giờ Việt Nam (UTC +7) cho các kênh đã thêm</div>
+                  <h3 class="card-title">Thiết lập hẹn giờ thiết bị</h3>
+                  <div class="card-sub">Chọn hẹn giờ cố định trong ngày hoặc tự động bật trong N phút rồi tắt</div>
                 </div>
               </div>
+
+              <div class="auth-tabs" style="margin-bottom:16px;">
+                <button type="button" class="auth-tab-btn active" id="btn-sch-mode-range" onclick="setScheduleMode('range')">
+                  <i data-lucide="calendar-clock"></i> Bật lúc / Tắt lúc
+                </button>
+                <button type="button" class="auth-tab-btn" id="btn-sch-mode-timer" onclick="setScheduleMode('timer')">
+                  <i data-lucide="timer"></i> Bật trong bao nhiêu phút
+                </button>
+              </div>
+
               <label>Chọn thiết bị (Relay)</label>
               <select id="sch-relay"></select>
 
-              <label>Hành động thực thi</label>
-              <select id="sch-action">
-                <option value="true">BẬT thiết bị</option>
-                <option value="false">TẮT thiết bị</option>
-              </select>
+              <!-- CHẾ ĐỘ 1: BẬT LÚC NÀO & TẮT LÚC NÀO -->
+              <div id="sch-panel-range">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                  <div>
+                    <label>Giờ BẬT (Để trống nếu chỉ hẹn tắt)</label>
+                    <input type="time" id="sch-on-time" value="18:00">
+                  </div>
+                  <div>
+                    <label>Giờ TẮT (Để trống nếu chỉ hẹn bật)</label>
+                    <input type="time" id="sch-off-time" value="22:00">
+                  </div>
+                </div>
+                <p style="font-size:12px; color:var(--muted); margin-top:-4px; margin-bottom:14px;">
+                  Lặp lại tự động mỗi ngày theo giờ Việt Nam (UTC+7). Có thể đặt giờ tắt qua ngày hôm sau (VD: Bật 22:00, Tắt 06:00).
+                </p>
+                <button id="btn-create-sch" style="width:100%;" onclick="createSchedule()">
+                  <i data-lucide="calendar-plus"></i> Lưu lịch Bật / Tắt
+                </button>
+              </div>
 
-              <label>Thời gian (Giờ : Phút)</label>
-              <input type="time" id="sch-time" value="18:00">
+              <!-- CHẾ ĐỘ 2: TỰ ĐỘNG BẬT TRONG BAO NHIÊU PHÚT RỒI TẮT -->
+              <div id="sch-panel-timer" class="hidden">
+                <label>Thời gian tự động bật rồi tắt (Phút)</label>
+                <input type="number" id="sch-duration-min" min="1" max="1440" value="15" placeholder="VD: 15">
 
-              <button id="btn-create-sch" onclick="createSchedule()"><i data-lucide="calendar-plus"></i> Lưu lịch hẹn giờ</button>
+                <div class="preset-pills">
+                  <button type="button" class="preset-pill" onclick="setTimerMinutes(5)">5 phút</button>
+                  <button type="button" class="preset-pill" onclick="setTimerMinutes(15)">15 phút</button>
+                  <button type="button" class="preset-pill" onclick="setTimerMinutes(30)">30 phút</button>
+                  <button type="button" class="preset-pill" onclick="setTimerMinutes(60)">1 giờ (60p)</button>
+                  <button type="button" class="preset-pill" onclick="setTimerMinutes(120)">2 giờ (120p)</button>
+                </div>
+
+                <button id="btn-start-timer" style="width:100%;" onclick="startRelayCountdownFromTab()">
+                  <i data-lucide="play"></i> Bật ngay & Tự tắt sau số phút đã chọn
+                </button>
+              </div>
             </div>
 
+            <!-- CỘT PHẢI: DANH SÁCH LỊCH HẸN GIỜ & BỘ ĐẾM ĐANG CHẠY -->
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title">Danh sách lịch đang chạy</h3>
-                  <div class="card-sub"></div>
+                  <h3 class="card-title">Lịch hẹn giờ & Hẹn phút đang chạy</h3>
                 </div>
               </div>
+
+              <!-- DANH SÁCH THIẾT BỊ ĐANG ĐẾM NGƯỢC TẮT -->
+              <div id="active-timers-box" class="hidden" style="margin-bottom:16px;">
+                <div style="font-size:12px; font-weight:600; color:var(--warning); text-transform:uppercase; margin-bottom:8px;">
+                  Đang đếm ngược tự động tắt
+                </div>
+                <div id="active-timers-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+              </div>
+
               <div style="overflow-x:auto;">
                 <table>
-                  <thead><tr><th>Giờ</th><th>Thiết bị</th><th>Lệnh</th><th>Trạng thái</th><th></th></tr></thead>
+                  <thead><tr><th>Thiết bị</th><th>Giờ BẬT</th><th>Giờ TẮT</th><th>Trạng thái</th><th></th></tr></thead>
                   <tbody id="schedules-tbody"></tbody>
                 </table>
               </div>
@@ -833,7 +901,6 @@
               <div class="card-header">
                 <div>
                   <h3 class="card-title">Nhật ký hệ thống</h3>
-                  <div class="card-sub"></div>
                 </div>
               </div>
               <div style="max-height:360px; overflow-y:auto;">
@@ -848,7 +915,6 @@
 
         <!-- TAB 4: HỆ THỐNG WI-FI & HƯỚNG DẪN CÀI WI-FI CHO MẠCH -->
         <div id="tab-system" class="hidden">
-          <!-- KHUNG HƯỚNG DẪN CÀI WI-FI CHO MẠCH -->
           <div class="card">
             <div class="card-header" style="margin-bottom:4px;">
               <h3 class="card-title">Cài WiFi cho mạch</h3>
@@ -880,7 +946,6 @@
           </div>
 
           <div class="grid-2">
-            <!-- THÔNG TIN ĐỊNH DANH & KẾT NỐI WI-FI -->
             <div class="card">
               <div class="card-header">
                 <div>
@@ -913,12 +978,10 @@
               </div>
             </div>
 
-            <!-- CÀI ĐẶT WI-FI ESP32 TỪ XA -->
             <div class="card">
               <div class="card-header">
                 <div>
                   <h3 class="card-title">Cài đặt Wi-Fi từ xa cho ESP32</h3>
-                  <div class="card-sub"></div>
                 </div>
                 <span class="tag" id="wifi-sync-tag">Đã đồng bộ</span>
               </div>
@@ -1039,6 +1102,32 @@
     </div>
   </div>
 
+  <!-- MODAL BẬT TRONG BAO NHIÊU PHÚT RỒI TẮT (QUICK TIMER) -->
+  <div id="quick-timer-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 class="card-title" id="quick-timer-title">Tự động bật rồi tắt</h3>
+        <button type="button" class="icon-btn" onclick="closeQuickTimerModal()"><i data-lucide="x"></i></button>
+      </div>
+      <input type="hidden" id="quick-timer-relay-id">
+
+      <label>Bật thiết bị trong bao nhiêu phút?</label>
+      <input type="number" id="quick-timer-minutes" min="1" max="1440" value="15">
+
+      <div class="preset-pills">
+        <button type="button" class="preset-pill" onclick="document.getElementById('quick-timer-minutes').value=5">5 phút</button>
+        <button type="button" class="preset-pill" onclick="document.getElementById('quick-timer-minutes').value=15">15 phút</button>
+        <button type="button" class="preset-pill" onclick="document.getElementById('quick-timer-minutes').value=30">30 phút</button>
+        <button type="button" class="preset-pill" onclick="document.getElementById('quick-timer-minutes').value=60">60 phút</button>
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="ghost" onclick="closeQuickTimerModal()">Hủy</button>
+        <button type="button" onclick="submitQuickTimer()"><i data-lucide="play"></i> Bật ngay</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let token = localStorage.getItem('iot_token');
     let currentUser = null;
@@ -1073,13 +1162,37 @@
       }
     })();
 
+    // Cập nhật đồng hồ và đếm ngược từng giây trên giao diện
     setInterval(() => {
       const el = document.getElementById('live-clock');
       if (el) {
         const now = new Date();
         el.innerText = now.toLocaleTimeString('vi-VN') + ' • ' + now.toLocaleDateString('vi-VN');
       }
+      updateCountdownLabels();
     }, 1000);
+
+    function formatRemainingTime(autoOffIso) {
+      if (!autoOffIso) return '';
+      const diffMs = new Date(autoOffIso).getTime() - Date.now();
+      if (diffMs <= 0) return 'Đang tắt...';
+      const totalSec = Math.ceil(diffMs / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      if (mins >= 60) {
+        const hrs = Math.floor(mins / 60);
+        const remMins = mins % 60;
+        return `Tự tắt sau ${hrs}g ${remMins}p ${String(secs).padStart(2, '0')}s`;
+      }
+      return `Tự tắt sau ${mins}p ${String(secs).padStart(2, '0')}s`;
+    }
+
+    function updateCountdownLabels() {
+      document.querySelectorAll('[data-auto-off]').forEach(el => {
+        const iso = el.getAttribute('data-auto-off');
+        if (iso) el.innerText = formatRemainingTime(iso);
+      });
+    }
 
     function toggleCollapseSidebar() {
       const collapsed = document.body.classList.toggle('sidebar-collapsed');
@@ -1375,7 +1488,18 @@
       }
     }
 
-    // ================= HẸN GIỜ (SCHEDULES) =================
+    // ================= HẸN GIỜ BẬT/TẮT & ĐẾM NGƯỢC TỰ TẮT =================
+    function setScheduleMode(mode) {
+      document.getElementById('btn-sch-mode-range').classList.toggle('active', mode === 'range');
+      document.getElementById('btn-sch-mode-timer').classList.toggle('active', mode === 'timer');
+      document.getElementById('sch-panel-range').classList.toggle('hidden', mode !== 'range');
+      document.getElementById('sch-panel-timer').classList.toggle('hidden', mode !== 'timer');
+    }
+
+    function setTimerMinutes(mins) {
+      document.getElementById('sch-duration-min').value = mins;
+    }
+
     async function loadSchedules() {
       const res = await apiFetch(`/api/gateways/${currentDeviceId}/schedules`);
       const list = await res.json();
@@ -1387,11 +1511,13 @@
       tbody.innerHTML = list.map(s => {
         const rObj = relayCache.find(r => r.relay_id === s.relay_id);
         const rName = rObj ? rObj.relay_name : `Kênh ${s.relay_id}`;
+        const onBadge = s.on_time ? `<span class="tag ok">${s.on_time}</span>` : `<span style="color:var(--muted);">—</span>`;
+        const offBadge = s.off_time ? `<span class="tag warn">${s.off_time}</span>` : `<span style="color:var(--muted);">—</span>`;
         return `
           <tr>
-            <td><strong>${s.schedule_time}</strong></td>
-            <td>${rName} (Kênh ${s.relay_id})</td>
-            <td><span class="tag ${s.action ? 'ok' : ''}">${s.action ? 'BẬT' : 'TẮT'}</span></td>
+            <td><strong>${rName}</strong> <span style="color:var(--muted); font-size:11.5px;">(Kênh ${s.relay_id})</span></td>
+            <td>${onBadge}</td>
+            <td>${offBadge}</td>
             <td>
               <label class="switch" style="transform:scale(0.85); transform-origin:left;">
                 <input type="checkbox" ${s.enabled ? 'checked' : ''} onchange="toggleSchedule(${s.id}, this.checked)">
@@ -1408,22 +1534,77 @@
     async function createSchedule() {
       const relayId = document.getElementById('sch-relay').value;
       if (!relayId) { alert('Vui lòng thêm thiết bị trước khi tạo lịch hẹn giờ.'); return; }
-      const payload = {
-        relay_id: relayId,
-        action: document.getElementById('sch-action').value === 'true',
-        schedule_time: document.getElementById('sch-time').value
-      };
+      const onTime = document.getElementById('sch-on-time').value;
+      const offTime = document.getElementById('sch-off-time').value;
+
+      if (!onTime && !offTime) {
+        alert('Vui lòng chọn ít nhất Giờ BẬT hoặc Giờ TẮT.');
+        return;
+      }
+
       const res = await apiFetch(`/api/gateways/${currentDeviceId}/schedules`, {
         method: 'POST',
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          relay_id: relayId,
+          on_time: onTime,
+          off_time: offTime
+        })
       });
-      if (res.ok) loadSchedules();
-      else alert((await res.json()).error);
+      if (res.ok) {
+        loadSchedules();
+      } else {
+        alert((await res.json()).error);
+      }
+    }
+
+    async function startRelayCountdownFromTab() {
+      const relayId = document.getElementById('sch-relay').value;
+      const minutes = parseInt(document.getElementById('sch-duration-min').value, 10);
+      if (!relayId) { alert('Vui lòng thêm thiết bị trước.'); return; }
+      if (!minutes || minutes < 1) { alert('Vui lòng nhập số phút hợp lệ (>= 1).'); return; }
+
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/relays/${relayId}/timer`, {
+        method: 'POST',
+        body: JSON.stringify({ minutes })
+      });
+      if (res.ok) {
+        refreshData(false);
+      } else {
+        alert((await res.json()).error);
+      }
+    }
+
+    function openQuickTimerModal(relayId, relayName) {
+      document.getElementById('quick-timer-relay-id').value = relayId;
+      document.getElementById('quick-timer-title').innerText = `Hẹn giờ tự tắt: ${relayName}`;
+      document.getElementById('quick-timer-minutes').value = 15;
+      document.getElementById('quick-timer-modal').classList.remove('hidden');
+    }
+
+    function closeQuickTimerModal() {
+      document.getElementById('quick-timer-modal').classList.add('hidden');
+    }
+
+    async function submitQuickTimer() {
+      const relayId = document.getElementById('quick-timer-relay-id').value;
+      const minutes = parseInt(document.getElementById('quick-timer-minutes').value, 10);
+      if (!minutes || minutes < 1) { alert('Số phút phải lớn hơn 0.'); return; }
+
+      const res = await apiFetch(`/api/gateways/${currentDeviceId}/relays/${relayId}/timer`, {
+        method: 'POST',
+        body: JSON.stringify({ minutes })
+      });
+      if (res.ok) {
+        closeQuickTimerModal();
+        refreshData(false);
+      } else {
+        alert((await res.json()).error);
+      }
     }
 
     function openQuickSchedule(relayId) {
       const schNavBtn = document.querySelectorAll('.nav-item')[1];
-      switchTab('tab-schedule', 'Hẹn giờ thời gian thực', schNavBtn);
+      switchTab('tab-schedule', 'Hẹn giờ & Đếm ngược tự tắt', schNavBtn);
       document.getElementById('sch-relay').value = String(relayId);
     }
 
@@ -1517,7 +1698,6 @@
       document.getElementById('btn-save-cfg').disabled = !isAdmin;
       document.getElementById('btn-save-wifi').disabled = !isAdmin;
 
-      // Trạng thái kết nối Wi-Fi
       const isOnline = gw.last_seen && (Date.now() - new Date(gw.last_seen).getTime()) < 60000;
       document.getElementById('gw-online-dot').className = 'status-dot' + (isOnline ? '' : ' offline');
       const speedVal = (gw.net_speed_mbps || 0).toFixed(1);
@@ -1627,6 +1807,28 @@
         .join('');
       gasRelaySelect.value = String(sysSettings.auto_gas_relay_id || 1);
 
+      // Hiển thị các thiết bị đang chạy đếm ngược trong Tab Lịch hẹn giờ
+      const activeTimers = activeRelays.filter(r => r.state && r.auto_off_at && new Date(r.auto_off_at).getTime() > Date.now());
+      const timersBox = document.getElementById('active-timers-box');
+      if (activeTimers.length > 0) {
+        timersBox.classList.remove('hidden');
+        document.getElementById('active-timers-list').innerHTML = activeTimers.map(r => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:10px; background:var(--surface-soft); border:1px solid var(--warning);">
+            <div>
+              <strong>${r.relay_name}</strong> <span class="tag">Kênh ${r.relay_id}</span>
+              <div style="font-size:12px; color:var(--warning); font-weight:600;" data-auto-off="${r.auto_off_at}">
+                ${formatRemainingTime(r.auto_off_at)}
+              </div>
+            </div>
+            <button type="button" class="ghost" style="padding:5px 10px; font-size:12px;" onclick="toggleRelay(${r.relay_id}, false)">
+              Tắt ngay
+            </button>
+          </div>
+        `).join('');
+      } else {
+        timersBox.classList.add('hidden');
+      }
+
       const container = document.getElementById('relay-container');
       if (activeRelays.length === 0) {
         container.innerHTML = `
@@ -1639,6 +1841,7 @@
           const isOn = !!r.state;
           const permKey = `can_relay_${r.relay_id}`;
           const hasPerm = isAdmin || (currentGatewayPerm.role === 'operator' && !!currentGatewayPerm[permKey]);
+          const hasCountdown = isOn && r.auto_off_at && new Date(r.auto_off_at).getTime() > Date.now();
           return `
             <div class="relay-tile ${isOn ? 'is-on' : ''}">
               <div class="relay-left">
@@ -1647,9 +1850,13 @@
                   <div class="relay-title-row">
                     <span class="relay-name">${r.relay_name}</span>
                     <span class="tag">Kênh ${r.relay_id}</span>
+                    ${hasCountdown ? `<span class="tag warn" data-auto-off="${r.auto_off_at}">${formatRemainingTime(r.auto_off_at)}</span>` : ''}
+                    ${hasPerm ? `
+                      <button class="icon-btn" onclick="openQuickTimerModal(${r.relay_id}, '${r.relay_name.replace(/'/g, "\\'")}')" title="Bật trong bao nhiêu phút rồi tắt"><i data-lucide="timer"></i></button>
+                    ` : ''}
                     ${isAdmin ? `
                       <button class="icon-btn" onclick="renameRelayDevice(${r.relay_id}, '${r.relay_name.replace(/'/g, "\\'")}')" title="Đổi tên"><i data-lucide="pencil"></i></button>
-                      <button class="icon-btn" onclick="openQuickSchedule(${r.relay_id})" title="Hẹn giờ bật/tắt"><i data-lucide="clock"></i></button>
+                      <button class="icon-btn" onclick="openQuickSchedule(${r.relay_id})" title="Lịch bật/tắt"><i data-lucide="clock"></i></button>
                       <button class="icon-btn" onclick="removeRelayDevice(${r.relay_id}, '${r.relay_name.replace(/'/g, "\\'")}')" title="Gỡ thiết bị"><i data-lucide="trash-2"></i></button>
                     ` : ''}
                   </div>
