@@ -871,7 +871,7 @@
               <div class="card-header">
                 <div>
                   <h3 class="card-title">Cài đặt ngưỡng báo động</h3>
-                  <div class="card-sub">Tự động cảnh báo và kích hoạt kênh Relay được chọn khi vượt mức</div>
+                  
                 </div>
               </div>
               <label>Ngưỡng khí Gas (ppm)</label>
@@ -950,7 +950,7 @@
               <div class="card-header">
                 <div>
                   <h3 class="card-title">Thông tin bo mạch & Kết nối không dây</h3>
-                  <div class="card-sub">Dùng Mã mạch bên dưới để cấu hình trên firmware ESP32</div>
+                  
                 </div>
                 <span class="tag ok">Wi-Fi</span>
               </div>
@@ -1007,7 +1007,7 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h3 class="card-title">Chia sẻ quyền điều khiển bộ mạch này</h3>
+                <h3 class="card-title">Chia sẻ quyền điều khiển thiết bị</h3>
                 <div class="card-sub">Nhập Email của thành viên đã đăng ký tài khoản trên ứng dụng để cấp quyền</div>
               </div>
             </div>
@@ -1017,7 +1017,7 @@
                 <input type="email" id="share-email" placeholder="VD: banbe@gmail.com">
               </div>
               <div>
-                <label>Vai trò trên bộ mạch này</label>
+                <label>Vai trò </label>
                 <select id="share-role" onchange="onShareRoleChange()">
                   <option value="operator">Thành viên (Điều khiển theo kênh được chọn)</option>
                   <option value="viewer">Khách (Chỉ xem trạng thái)</option>
@@ -1066,13 +1066,13 @@
   <div id="add-gateway-modal" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="card-header">
-        <h3 class="card-title">Thêm bộ điều khiển ESP32</h3>
+        <h3 class="card-title">Thêm bộ điều khiển mới</h3>
         <button type="button" class="icon-btn" onclick="closeAddGatewayModal()"><i data-lucide="x"></i></button>
       </div>
-      <label>Mã định danh mạch (Device ID in trên hộp)</label>
+      <label>Mã định danh bộ điều khiển</label>
       <input type="text" id="modal-gw-id" placeholder="VD: SH-GW-0001">
 
-      <label>Tên gợi nhớ (Khu vực / Ngôi nhà)</label>
+      <label>Tên bộ điều khiển</label>
       <input type="text" id="modal-gw-name" placeholder="VD: Nhà Bình Dương">
 
       <div style="display:flex; gap:10px; justify-content:flex-end;">
